@@ -19,4 +19,9 @@
     </PackageReference>
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\MovieApi.Core\MovieApi.Core.csproj" />
+    <ProjectReference Include="..\MovieApi.Data\MovieApi.Data.csproj" />
+  </ItemGroup>
+
 </Project>
