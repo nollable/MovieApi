@@ -1,13 +1,14 @@
-﻿using MovieApi.Data;
+﻿using Microsoft.Extensions.DependencyInjection;
+using MovieApi.Data;
 using MovieApi.Models;
 
 namespace MovieApi.Extensions
 {
     public static class SeedDataExtensions
     {
-        public static void SeedData(this WebApplication app)
+        public static void SeedData(this IServiceProvider services)
         {
-            using var scope = app.Services.CreateScope();
+            using var scope = services.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<MovieContext>();
 
             // Finns det redan filmer? Då har vi redan seedat data och returnerar istället.

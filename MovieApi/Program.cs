@@ -26,7 +26,7 @@ namespace MovieApi
             if (app.Environment.IsDevelopment())
             {
                 app.MapOpenApi();
-                app.SeedData();
+                app.Services.SeedData();
             }
 
             app.UseHttpsRedirection();
