@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using MovieApi.Core.DomainContracts;
 using MovieApi.Data;
-using MovieApi.Extensions;
+using MovieApi.Data.Extensions;
+using MovieApi.Data.Repositories;
 
 namespace MovieApi
 {
@@ -20,6 +22,9 @@ namespace MovieApi
             builder.Services.AddOpenApi();
 
             var app = builder.Build();
+
+            // Register repositories and unit of work
+            builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
             // Seed data
             // Configure the HTTP request pipeline.

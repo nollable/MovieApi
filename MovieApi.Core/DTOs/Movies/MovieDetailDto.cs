@@ -1,6 +1,6 @@
-﻿using MovieApi.DTOs.Reviews;
+﻿using MovieApi.Core.DTOs.Reviews;
 
-namespace MovieApi.DTOs.Movies
+namespace MovieApi.Core.DTOs.Movies
 {
     public record MovieDetailDto
     {

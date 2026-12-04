@@ -1,0 +1,31 @@
+﻿using Microsoft.EntityFrameworkCore;
+using MovieApi.Core.DomainContracts;
+using MovieApi.Core.Entities;
+
+
+namespace MovieApi.Data.Repositories
+{
+    public class ReviewRepository(MovieContext context) : IReviewRepository
+    {
+        public async Task<IEnumerable<Review>> GetAllAsync()
+        {
+            return await context.Reviews.ToListAsync();
+        }
+
+        public async Task<Review?> GetAsync(int id)
+        {
+            return await context.Reviews.FindAsync(id);
+        }
+
+        public async Task<bool> AnyAsync(int id)
+        {
+            return await context.Reviews.AnyAsync(r => r.Id == id);
+        }
+
+        public void Add(Review review) => context.Reviews.Add(review);
+
+        public void Update(Review review) => context.Reviews.Update(review);
+
+        public void Remove(Review review) => context.Reviews.Remove(review);
+    }
+}

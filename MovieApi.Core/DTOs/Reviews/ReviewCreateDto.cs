@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace MovieApi.DTOs.Reviews
+namespace MovieApi.Core.DTOs.Reviews
 {
     public record ReviewCreateDto
     {

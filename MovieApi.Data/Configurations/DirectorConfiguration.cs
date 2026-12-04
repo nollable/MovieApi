@@ -1,6 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using MovieApi.Models;
+using MovieApi.Core.Entities;
 
 namespace MovieApi.Data.Configurations
 {

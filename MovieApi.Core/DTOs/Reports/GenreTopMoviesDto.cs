@@ -1,4 +1,4 @@
-﻿namespace MovieApi.DTOs.Reports
+﻿namespace MovieApi.Core.DTOs.Reports
 {
     public record GenreTopMoviesDto
     {

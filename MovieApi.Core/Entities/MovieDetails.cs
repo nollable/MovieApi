@@ -1,4 +1,4 @@
-﻿namespace MovieApi.Models
+﻿namespace MovieApi.Core.Entities
 {
     public class MovieDetails
     {

@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace MovieApi.DTOs.Reports
+namespace MovieApi.Core.DTOs.Reports
 {
     public record GenrePopularityDto
     {

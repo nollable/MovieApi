@@ -1,4 +1,4 @@
-﻿namespace MovieApi.DTOs.Actors
+﻿namespace MovieApi.Core.DTOs.Actors
 {
     public record ActorDto
     {

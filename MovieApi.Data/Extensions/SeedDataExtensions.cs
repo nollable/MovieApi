@@ -1,8 +1,7 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
-using MovieApi.Data;
-using MovieApi.Models;
+using MovieApi.Core.Entities;
 
-namespace MovieApi.Extensions
+namespace MovieApi.Data.Extensions
 {
     public static class SeedDataExtensions
     {

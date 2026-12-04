@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace MovieApi.DTOs.Actors
+namespace MovieApi.Core.DTOs.Actors
 {
     public record ActorUpdateDto
     {
