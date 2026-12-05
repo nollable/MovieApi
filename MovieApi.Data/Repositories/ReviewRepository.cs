@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using MovieApi.Core.DTOs.Shared;
+using Microsoft.EntityFrameworkCore;
 using MovieApi.Core.DomainContracts;
 using MovieApi.Core.Entities;
 
@@ -13,7 +14,18 @@ namespace MovieApi.Data.Repositories
         public void Update(Review review) => context.Reviews.Update(review);
         public void Remove(Review review) => context.Reviews.Remove(review);
 
-        public async Task<IEnumerable<Review>> GetByMovieIdAsync(int movieId) =>
-            await context.Reviews.Where(r => r.MovieId == movieId).ToListAsync();
+        public async Task<(IEnumerable<Review> Items, int TotalCount)> GetByMovieIdAsync(int movieId, PagingParameters paging)
+        {
+            var query = context.Reviews.Where(r => r.MovieId == movieId);
+
+            var totalCount = await query.CountAsync();
+            var items = await query
+                .OrderBy(r => r.Id)
+                .Skip((paging.Page - 1) * paging.PageSize)
+                .Take(paging.PageSize)
+                .AsNoTracking()
+                .ToListAsync();
+            return (items, totalCount);
+        }
     }
 }

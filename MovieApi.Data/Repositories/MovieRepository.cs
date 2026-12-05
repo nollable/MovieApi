@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using MovieApi.Core.DTOs.Shared;
+using Microsoft.EntityFrameworkCore;
 using MovieApi.Core.DomainContracts;
 using MovieApi.Core.Entities;
 using MovieApi.Data;
@@ -7,7 +8,7 @@ namespace MovieApi.Data.Repositories;
 
 public class MovieRepository(MovieContext context) : IMovieRepository
 {
-    public async Task<IEnumerable<Movie>> GetAllAsync(string? genre, int? year, string? actor)
+    public async Task<(IEnumerable<Movie> Items, int TotalCount)> GetAllAsync(string? genre, int? year, string? actor, PagingParameters paging)
     {
         var query = context.Movies
             .Include(m => m.Director)
@@ -24,7 +25,18 @@ public class MovieRepository(MovieContext context) : IMovieRepository
         if (!string.IsNullOrWhiteSpace(actor))
             query = query.Where(m => m.MovieActors.Any(ma => ma.Actor.Name == actor));
 
-        return await query.AsNoTracking().ToListAsync();
+        // 1. Räkna ALLA som matchar filtret, innan vi delar upp i sidor
+        var totalCount = await query.CountAsync();
+
+        // 2. Hämta bara en sida. OrderBy behövs så att ordningen är densamma varje gång
+        var items = await query
+            .OrderBy(m => m.Id)
+            .Skip((paging.Page - 1) * paging.PageSize)
+            .Take(paging.PageSize)
+            .AsNoTracking()
+            .ToListAsync();
+
+        return (items, totalCount);
     }
 
     public async Task<Movie?> GetAsync(int id) =>

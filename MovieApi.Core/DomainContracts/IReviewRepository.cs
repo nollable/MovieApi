@@ -1,4 +1,5 @@
-﻿using MovieApi.Core.Entities;
+﻿using MovieApi.Core.DTOs.Shared;
+using MovieApi.Core.Entities;
 
 namespace MovieApi.Core.DomainContracts
 {
@@ -11,6 +12,6 @@ namespace MovieApi.Core.DomainContracts
         void Update(Review review);
         void Remove(Review review);
 
-        Task<IEnumerable<Review>> GetByMovieIdAsync(int movieId);
+        Task<(IEnumerable<Review> Items, int TotalCount)> GetByMovieIdAsync(int movieId, PagingParameters paging);
     }
 }

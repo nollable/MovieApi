@@ -1,3 +1,4 @@
+using MovieApi.Core.DTOs.Shared;
 using Microsoft.AspNetCore.Mvc;
 using MovieApi.Core.DTOs.Movies;
 using MovieApi.Service.Contracts;
@@ -12,13 +13,15 @@ public class MoviesController(IServiceManager serviceManager) : ControllerBase
 {
     // GET: api/Movies
     // GET: api/Movies?genre=Drama&year=1994&actor=Tom+Hanks
+    // GET: api/Movies?page=2&pageSize=20
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<MovieDto>>> GetMovies(
+    public async Task<ActionResult<PagedResult<MovieDto>>> GetMovies(
         [FromQuery] string? genre,
         [FromQuery] int? year,
-        [FromQuery] string? actor)
+        [FromQuery] string? actor,
+        [FromQuery] PagingParameters paging) // [FromQuery] krävs, annars letar ASP.NET efter objektet i bodyn
     {
-        return Ok(await serviceManager.MovieService.GetMoviesAsync(genre, year, actor));
+        return Ok(await serviceManager.MovieService.GetMoviesAsync(genre, year, actor, paging));
     }
 
     // GET: api/Movies/5

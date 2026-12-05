@@ -1,3 +1,4 @@
+using MovieApi.Core.DTOs.Shared;
 using Microsoft.AspNetCore.Mvc;
 using MovieApi.Core.DTOs.Actors;
 using MovieApi.Core.DTOs.Movies;
@@ -9,11 +10,11 @@ namespace MovieApi.Presentation.Controllers;
 [ApiController]
 public class ActorsController(IServiceManager serviceManager) : ControllerBase
 {
-    // GET: api/actors
+    // GET: api/actors?page=1&pageSize=10
     [HttpGet("actors")]
-    public async Task<ActionResult<IEnumerable<ActorDto>>> GetActors()
+    public async Task<ActionResult<PagedResult<ActorDto>>> GetActors([FromQuery] PagingParameters paging)
     {
-        return Ok(await serviceManager.ActorService.GetActorsAsync());
+        return Ok(await serviceManager.ActorService.GetActorsAsync(paging));
     }
 
     // GET: api/actors/5

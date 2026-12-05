@@ -1,4 +1,5 @@
-﻿using AutoMapper;
+﻿using MovieApi.Core.DTOs.Shared;
+using AutoMapper;
 using MovieApi.Core.DomainContracts;
 using MovieApi.Core.DTOs.Reviews;
 using MovieApi.Core.Entities;
@@ -8,8 +9,11 @@ namespace MovieApi.Services
 {
     public class ReviewService(IUnitOfWork uow, IMapper mapper) : IReviewService
     {
-        public async Task<IEnumerable<ReviewDto>> GetReviewsAsync(int movieId) =>
-            mapper.Map<IEnumerable<ReviewDto>>(await uow.Reviews.GetByMovieIdAsync(movieId));
+        public async Task<PagedResult<ReviewDto>> GetReviewsAsync(int movieId, PagingParameters paging)
+        {
+            var (reviews, totalCount) = await uow.Reviews.GetByMovieIdAsync(movieId, paging);
+            return PagedResult<ReviewDto>.Create(mapper.Map<IEnumerable<ReviewDto>>(reviews), totalCount, paging);
+        }
 
         public async Task<ReviewDto> CreateAsync(int movieId, ReviewCreateDto dto)
         {

@@ -1,4 +1,5 @@
-﻿using AutoMapper;
+﻿using MovieApi.Core.DTOs.Shared;
+using AutoMapper;
 using MovieApi.Core.DomainContracts;
 using MovieApi.Core.DTOs.Actors;
 using MovieApi.Core.DTOs.Movies;
@@ -9,8 +10,11 @@ namespace MovieApi.Services;
 
 public class ActorService(IUnitOfWork uow, IMapper mapper) : IActorService
 {
-    public async Task<IEnumerable<ActorDto>> GetActorsAsync() =>
-        mapper.Map<IEnumerable<ActorDto>>(await uow.Actors.GetAllAsync());
+    public async Task<PagedResult<ActorDto>> GetActorsAsync(PagingParameters paging)
+    {
+        var (actors, totalCount) = await uow.Actors.GetAllAsync(paging);
+        return PagedResult<ActorDto>.Create(mapper.Map<IEnumerable<ActorDto>>(actors), totalCount, paging);
+    }
 
     public async Task<ActorDto?> GetActorAsync(int id)
     {

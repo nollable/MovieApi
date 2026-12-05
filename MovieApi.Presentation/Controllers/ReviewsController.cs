@@ -1,3 +1,4 @@
+using MovieApi.Core.DTOs.Shared;
 using Microsoft.AspNetCore.Mvc;
 using MovieApi.Core.DTOs.Reviews;
 using MovieApi.Service.Contracts;
@@ -8,14 +9,14 @@ namespace MovieApi.Presentation.Controllers;
 [ApiController]
 public class ReviewsController(IServiceManager serviceManager) : ControllerBase
 {
-    // GET: api/movies/5/reviews
+    // GET: api/movies/5/reviews?page=1&pageSize=10
     [HttpGet("movies/{movieId}/reviews")]
-    public async Task<ActionResult<IEnumerable<ReviewDto>>> GetReviews(int movieId)
+    public async Task<ActionResult<PagedResult<ReviewDto>>> GetReviews(int movieId, [FromQuery] PagingParameters paging)
     {
         if (!await serviceManager.MovieService.ExistsAsync(movieId))
             return NotFound();
 
-        return Ok(await serviceManager.ReviewService.GetReviewsAsync(movieId));
+        return Ok(await serviceManager.ReviewService.GetReviewsAsync(movieId, paging));
     }
 
     // POST: api/movies/5/reviews
