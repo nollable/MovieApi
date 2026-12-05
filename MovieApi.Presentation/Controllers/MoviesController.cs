@@ -27,48 +27,26 @@ public class MoviesController(IServiceManager serviceManager) : ControllerBase
     // GET: api/Movies/5
     [HttpGet("{id}")]
     public async Task<ActionResult<MovieDto>> GetMovie(int id)
-    {
-        var movie = await serviceManager.MovieService.GetMovieAsync(id);
-        if (movie is null) return NotFound();
-        return Ok(movie);
-    }
+        => Ok(await serviceManager.MovieService.GetMovieAsync(id));
 
     // GET: api/Movies/5/details
     [HttpGet("{id}/details")]
     public async Task<ActionResult<MovieDetailDto>> GetMovieDetails(int id)
-    {
-        var movie = await serviceManager.MovieService.GetMovieDetailsAsync(id);
-        if (movie is null) return NotFound();
-        return Ok(movie);
-    }
+        => Ok(await serviceManager.MovieService.GetMovieDetailsAsync(id));
 
     // POST: api/Movies
     [HttpPost]
     public async Task<ActionResult<MovieDto>> PostMovie(MovieCreateDto dto)
     {
-        var (movie, error) = await serviceManager.MovieService.CreateAsync(dto);
-        if (error is not null)
-            return Problem(
-                title: "Filmen kunde inte skapas",
-                detail: error,
-                statusCode: 400);
-
-        return CreatedAtAction(nameof(GetMovie), new { id = movie!.Id }, movie);
+        var movie = await serviceManager.MovieService.CreateAsync(dto);
+        return CreatedAtAction(nameof(GetMovie), new { id = movie.Id }, movie);
     }
 
     // PUT: api/Movies/5
     [HttpPut("{id}")]
     public async Task<IActionResult> PutMovie(int id, MovieUpdateDto dto)
     {
-        // Tillfälligt: servicen kan bara svara true/false, så vi frågar först om filmen finns
-        // för att kunna skilja 404 från 400. Försvinner i Del 9 (felhantering).
-        if (!await serviceManager.MovieService.ExistsAsync(id))
-            return NotFound();
-
-        var updated = await serviceManager.MovieService.UpdateAsync(id, dto);
-        if (!updated)
-            return BadRequest("En eller flera genrer, regissören eller landet finns inte.");
-
+        await serviceManager.MovieService.UpdateAsync(id, dto);
         return NoContent();
     }
 
@@ -76,8 +54,7 @@ public class MoviesController(IServiceManager serviceManager) : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteMovie(int id)
     {
-        var deleted = await serviceManager.MovieService.DeleteAsync(id);
-        if (!deleted) return NotFound();
+        await serviceManager.MovieService.DeleteAsync(id);
         return NoContent();
     }
 }

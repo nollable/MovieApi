@@ -4,6 +4,7 @@ using MovieApi.Core.DomainContracts;
 using MovieApi.Core.DTOs.Movies;
 using MovieApi.Core.Entities;
 using MovieApi.Service.Contracts;
+using MovieApi.Core.Exceptions;
 
 namespace MovieApi.Services;
 
@@ -15,35 +16,22 @@ public class MovieService(IUnitOfWork uow, IMapper mapper) : IMovieService
         return PagedResult<MovieDto>.Create(mapper.Map<IEnumerable<MovieDto>>(movies), totalCount, paging);
     }
 
-    public async Task<MovieDto?> GetMovieAsync(int id)
+    public async Task<MovieDto> GetMovieAsync(int id)
     {
-        var movie = await uow.Movies.GetAsync(id);
-        return movie is null ? null : mapper.Map<MovieDto>(movie);
+        var movie = await uow.Movies.GetAsync(id) ?? throw new MovieNotFoundException(id);
+        return mapper.Map<MovieDto>(movie);
     }
 
-    public async Task<MovieDetailDto?> GetMovieDetailsAsync(int id)
+    public async Task<MovieDetailDto> GetMovieDetailsAsync(int id)
     {
-        var movie = await uow.Movies.GetWithDetailsAsync(id);
-        return movie is null ? null : mapper.Map<MovieDetailDto>(movie);
+        var movie = await uow.Movies.GetWithDetailsAsync(id) ?? throw new MovieNotFoundException(id);
+        return mapper.Map<MovieDetailDto>(movie);
     }
 
-    public Task<bool> ExistsAsync(int id) => uow.Movies.AnyAsync(id);
-
-    public async Task<(MovieDto? Movie, string? Error)> CreateAsync(MovieCreateDto dto)
+    public async Task<MovieDto> CreateAsync(MovieCreateDto dto)
     {
-        // 1. Kontrollera att allt vi pekar på finns
-        var genres = await uow.Genres.GetByIdsAsync(dto.GenreIds);
-        var missingGenreIds = dto.GenreIds.Except(genres.Select(g => g.Id)).ToList();
-        if (missingGenreIds.Count > 0)
-            return (null, $"Genre med id {string.Join(", ", missingGenreIds)} finns inte.");
+        var genres = await GetValidGenresAsync(dto.GenreIds, dto.DirectorId, dto.CountryId);
 
-        if (!await uow.Directors.AnyAsync(dto.DirectorId))
-            return (null, $"Regissör med id {dto.DirectorId} finns inte.");
-
-        if (!await uow.Countries.AnyAsync(dto.CountryId))
-            return (null, $"Land med id {dto.CountryId} finns inte.");
-
-        // 2. Packa upp kartongen till en film
         var movie = mapper.Map<Movie>(dto);
         movie.Genres = genres;
         movie.MovieDetails = new MovieDetails
@@ -53,26 +41,19 @@ public class MovieService(IUnitOfWork uow, IMapper mapper) : IMovieService
             Budget = dto.Budget
         };
 
-        // 3. Spara
         uow.Movies.Add(movie);
         await uow.CompleteAsync();
 
-        // 4. Hämta igen med regissör/land så DTO:n blir komplett
         var created = await uow.Movies.GetAsync(movie.Id);
-        return (mapper.Map<MovieDto>(created), null);
+        return mapper.Map<MovieDto>(created);
     }
 
-    public async Task<bool> UpdateAsync(int id, MovieUpdateDto dto)
+    public async Task UpdateAsync(int id, MovieUpdateDto dto)
     {
-        var movie = await uow.Movies.GetForUpdateAsync(id);
-        if (movie is null) return false;
+        var movie = await uow.Movies.GetForUpdateAsync(id) ?? throw new MovieNotFoundException(id);
+        var genres = await GetValidGenresAsync(dto.GenreIds, dto.DirectorId, dto.CountryId);
 
-        var genres = await uow.Genres.GetByIdsAsync(dto.GenreIds);
-        if (genres.Count != dto.GenreIds.Distinct().Count()) return false;
-        if (!await uow.Directors.AnyAsync(dto.DirectorId)) return false;
-        if (!await uow.Countries.AnyAsync(dto.CountryId)) return false;
-
-        mapper.Map(dto, movie); // skriver över Title, Year, Duration, DirectorId, CountryId
+        mapper.Map(dto, movie);
 
         movie.Genres.Clear();
         foreach (var genre in genres)
@@ -84,16 +65,29 @@ public class MovieService(IUnitOfWork uow, IMapper mapper) : IMovieService
         movie.MovieDetails.Budget = dto.Budget;
 
         await uow.CompleteAsync();
-        return true;
     }
 
-    public async Task<bool> DeleteAsync(int id)
+    public async Task DeleteAsync(int id)
     {
-        var movie = await uow.Movies.GetForUpdateAsync(id);
-        if (movie is null) return false;
-
+        var movie = await uow.Movies.GetForUpdateAsync(id) ?? throw new MovieNotFoundException(id);
         uow.Movies.Remove(movie);
         await uow.CompleteAsync();
-        return true;
+    }
+
+    // Kontrollen som Create och Update delar. Skrivs en gång, används två gånger.
+    private async Task<List<Genre>> GetValidGenresAsync(List<int> genreIds, int directorId, int countryId)
+    {
+        var genres = await uow.Genres.GetByIdsAsync(genreIds);
+        var missing = genreIds.Except(genres.Select(g => g.Id)).ToList();
+        if (missing.Count > 0)
+            throw new BadRequestException($"Genre med id {string.Join(", ", missing)} finns inte.");
+
+        if (!await uow.Directors.AnyAsync(directorId))
+            throw new BadRequestException($"Regissör med id {directorId} finns inte.");
+
+        if (!await uow.Countries.AnyAsync(countryId))
+            throw new BadRequestException($"Land med id {countryId} finns inte.");
+
+        return genres;
     }
 }

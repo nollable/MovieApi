@@ -16,11 +16,7 @@ public class ReportsController(IServiceManager serviceManager) : ControllerBase
     // GET: api/reports/movies/with-most-reviews
     [HttpGet("movies/with-most-reviews")]
     public async Task<ActionResult<MovieReviewCountDto>> GetMoviesWithMostReviews()
-    {
-        var result = await serviceManager.ReportService.GetMovieWithMostReviewsAsync();
-        if (result is null) return NotFound();
-        return Ok(result);
-    }
+        => Ok(await serviceManager.ReportService.GetMovieWithMostReviewsAsync());
 
     // GET: api/reports/movies/longest-per-country
     [HttpGet("movies/longest-per-country")]

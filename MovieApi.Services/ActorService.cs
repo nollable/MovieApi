@@ -4,6 +4,7 @@ using MovieApi.Core.DomainContracts;
 using MovieApi.Core.DTOs.Actors;
 using MovieApi.Core.DTOs.Movies;
 using MovieApi.Core.Entities;
+using MovieApi.Core.Exceptions;
 using MovieApi.Service.Contracts;
 
 namespace MovieApi.Services;
@@ -16,13 +17,11 @@ public class ActorService(IUnitOfWork uow, IMapper mapper) : IActorService
         return PagedResult<ActorDto>.Create(mapper.Map<IEnumerable<ActorDto>>(actors), totalCount, paging);
     }
 
-    public async Task<ActorDto?> GetActorAsync(int id)
+    public async Task<ActorDto> GetActorAsync(int id)
     {
-        var actor = await uow.Actors.GetAsync(id);
-        return actor is null ? null : mapper.Map<ActorDto>(actor);
+        var actor = await uow.Actors.GetAsync(id) ?? throw new ActorNotFoundException(id);
+        return mapper.Map<ActorDto>(actor);
     }
-
-    public Task<bool> ExistsAsync(int id) => uow.Actors.AnyAsync(id);
 
     public async Task<ActorDto> CreateAsync(ActorCreateDto dto)
     {
@@ -32,25 +31,30 @@ public class ActorService(IUnitOfWork uow, IMapper mapper) : IActorService
         return mapper.Map<ActorDto>(actor); // actor.Id är ifyllt efter sparning
     }
 
-    public async Task<bool> UpdateAsync(int id, ActorUpdateDto dto)
+    public async Task UpdateAsync(int id, ActorUpdateDto dto)
     {
-        var actor = await uow.Actors.GetAsync(id);
-        if (actor is null) return false;
+        var actor = await uow.Actors.GetAsync(id) ?? throw new ActorNotFoundException(id);
 
         mapper.Map(dto, actor);
         await uow.CompleteAsync();
-        return true;
     }
 
-    public async Task<bool> AddToMovieAsync(int movieId, MovieActorCreateDto dto)
+    public async Task AddToMovieAsync(int movieId, MovieActorCreateDto dto)
     {
-        if (await uow.Actors.IsInMovieAsync(movieId, dto.ActorId)) return false;
+        // Kontrollerna som tidigare låg i controllern
+        if (!await uow.Movies.AnyAsync(movieId))
+            throw new MovieNotFoundException(movieId);
+
+        if (!await uow.Actors.AnyAsync(dto.ActorId))
+            throw new ActorNotFoundException(dto.ActorId);
+
+        if (await uow.Actors.IsInMovieAsync(movieId, dto.ActorId))
+            throw new ConflictException($"Skådespelare med id {dto.ActorId} är redan med i film med id {movieId}.");
 
         var movieActor = mapper.Map<MovieActor>(dto); // ActorId + Role
         movieActor.MovieId = movieId;                 // från URL:en
 
         uow.Actors.AddToMovie(movieActor);
         await uow.CompleteAsync();
-        return true;
     }
 }

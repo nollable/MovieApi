@@ -20,11 +20,7 @@ public class ActorsController(IServiceManager serviceManager) : ControllerBase
     // GET: api/actors/5
     [HttpGet("actors/{id}")]
     public async Task<ActionResult<ActorDto>> GetActor(int id)
-    {
-        var actor = await serviceManager.ActorService.GetActorAsync(id);
-        if (actor is null) return NotFound();
-        return Ok(actor);
-    }
+        => Ok(await serviceManager.ActorService.GetActorAsync(id));
 
     // POST: api/actors
     [HttpPost("actors")]
@@ -39,8 +35,7 @@ public class ActorsController(IServiceManager serviceManager) : ControllerBase
     [HttpPut("actors/{id}")]
     public async Task<IActionResult> PutActor(int id, ActorUpdateDto dto)
     {
-        var updated = await serviceManager.ActorService.UpdateAsync(id, dto);
-        if (!updated) return NotFound();
+        await serviceManager.ActorService.UpdateAsync(id, dto);
         return NoContent();
     }
 
@@ -49,16 +44,8 @@ public class ActorsController(IServiceManager serviceManager) : ControllerBase
     [HttpPost("movies/{movieId}/actors")]
     public async Task<IActionResult> AddActorToMovie(int movieId, MovieActorCreateDto dto)
     {
-        // Två olika kockar via samma receptionist
-        if (!await serviceManager.MovieService.ExistsAsync(movieId))
-            return NotFound("Filmen finns inte.");
-
-        if (!await serviceManager.ActorService.ExistsAsync(dto.ActorId))
-            return NotFound("Skådespelaren finns inte.");
-
-        var added = await serviceManager.ActorService.AddToMovieAsync(movieId, dto);
-        if (!added) return Conflict("Skådespelaren är redan med i filmen.");
-
+        // Servicen kontrollerar film, skådespelare och dubbletter. Fel fångas av ExceptionMiddleware.
+        await serviceManager.ActorService.AddToMovieAsync(movieId, dto);
         return NoContent();
     }
 }

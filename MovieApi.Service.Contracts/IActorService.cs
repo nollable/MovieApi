@@ -7,10 +7,9 @@ namespace MovieApi.Service.Contracts
     public interface IActorService
     {
         Task<PagedResult<ActorDto>> GetActorsAsync(PagingParameters paging);
-        Task<ActorDto?> GetActorAsync(int id);
-        Task<bool> ExistsAsync(int id);
+        Task<ActorDto> GetActorAsync(int id);                         // 404 om den inte finns
         Task<ActorDto> CreateAsync(ActorCreateDto dto);
-        Task<bool> UpdateAsync(int id, ActorUpdateDto dto);
-        Task<bool> AddToMovieAsync(int movieId, MovieActorCreateDto dto); // false = redan med
+        Task UpdateAsync(int id, ActorUpdateDto dto);                 // 404 om den inte finns
+        Task AddToMovieAsync(int movieId, MovieActorCreateDto dto);   // 404 film/skådis saknas, 409 redan med
     }
 }
