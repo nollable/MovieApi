@@ -7,7 +7,10 @@ namespace MovieApi.Core.DomainContracts
         IMovieRepository Movies { get; }
         IGenreRepository Genres { get; }
         IActorRepository Actors { get; }
-        
+        IReviewRepository Reviews { get; }
+        ICountryRepository Countries { get; }
+        IDirectorRepository Directors { get; }
+        IReportRepository Reports { get; }
         Task CompleteAsync();
     }
 }

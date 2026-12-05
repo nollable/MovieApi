@@ -10,5 +10,7 @@ namespace MovieApi.Core.DomainContracts
         void Add(Review review);
         void Update(Review review);
         void Remove(Review review);
+
+        Task<IEnumerable<Review>> GetByMovieIdAsync(int movieId);
     }
 }

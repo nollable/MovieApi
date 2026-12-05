@@ -1,8 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using MovieApi.Core.DomainContracts;
 using MovieApi.Data;
 using MovieApi.Data.Extensions;
-using MovieApi.Data.Repositories;
+using MovieApi.Extensions;
 
 namespace MovieApi
 {
@@ -13,18 +12,19 @@ namespace MovieApi
             var builder = WebApplication.CreateBuilder(args);
             var connectionString = builder.Configuration.GetConnectionString("MovieContext") ?? throw new InvalidOperationException("Connection string 'MovieContext' not found.");
 
+            // Add services to the container.
             builder.Services.AddDbContext<MovieContext>(options => options.UseSqlServer(connectionString));
 
-            // Add services to the container.
-            builder.Services.AddControllers();
+            // Controllers bor i MovieApi.Presentation, så vi pekar ut den DLL:en åt ASP.NET
+            builder.Services.AddControllers()
+                .AddApplicationPart(typeof(MovieApi.Presentation.AssemblyReference).Assembly);
 
-            // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
             builder.Services.AddOpenApi();
 
-            var app = builder.Build();
+            // UnitOfWork, ServiceManager och AutoMapper (se Extensions/ServiceCollectionExtensions.cs)
+            builder.Services.AddServiceLayer();
 
-            // Register repositories and unit of work
-            builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+            var app = builder.Build();
 
             // Seed data
             // Configure the HTTP request pipeline.

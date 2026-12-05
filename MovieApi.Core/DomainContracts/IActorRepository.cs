@@ -9,6 +9,9 @@ namespace MovieApi.Core.DomainContracts
         Task<bool> AnyAsync(int id);
         void Add(Actor actor);
         void Update(Actor actor);
-        void Remove(Actor actor );
+        void Remove(Actor actor);
+
+        Task<bool> IsInMovieAsync(int movieId, int actorId);
+        void AddToMovie(MovieActor movieActor);
     }
 }
