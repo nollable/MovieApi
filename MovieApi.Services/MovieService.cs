@@ -64,6 +64,9 @@ public class MovieService(IUnitOfWork uow, IMapper mapper) : IMovieService
         if (await uow.Movies.TitleExistsAsync(dto.Title, excludeId: id))
             throw new ConflictException($"Det finns redan en film med titeln \"{dto.Title}\".");
 
+        // Regel 4: ett ändrat år kan göra filmen äldre än 20 år
+        await EnsureReviewLimitForYearAsync(id, dto.Year);
+
         // Regel 5: om filmen blir (eller är) en dokumentär gäller budget- och skådespelargränsen
         EnsureDocumentaryBudget(genres, dto.Budget);
         if (BusinessRules.IsDocumentary(genres)
@@ -90,6 +93,47 @@ public class MovieService(IUnitOfWork uow, IMapper mapper) : IMovieService
         var movie = await uow.Movies.GetForUpdateAsync(id) ?? throw new MovieNotFoundException(id);
         uow.Movies.Remove(movie);
         await uow.CompleteAsync();
+    }
+
+    // Steg 1: packa filmen som en DTO som controllern kan patcha
+    public async Task<MoviePatchDto> GetForPatchAsync(int id)
+    {
+        var movie = await uow.Movies.GetForUpdateAsync(id) ?? throw new MovieNotFoundException(id);
+        return mapper.Map<MoviePatchDto>(movie);
+    }
+
+    // Steg 4: packa upp den patchade DTO:n, kör affärsreglerna och spara
+    public async Task ApplyPatchAsync(int id, MoviePatchDto dto)
+    {
+        var movie = await uow.Movies.GetForUpdateAsync(id) ?? throw new MovieNotFoundException(id);
+
+        // Regel 6: samma kontroll som i PUT, så att PATCH inte kan kringgå den
+        if (await uow.Movies.TitleExistsAsync(dto.Title, excludeId: id))
+            throw new ConflictException($"Det finns redan en film med titeln \"{dto.Title}\".");
+
+        // Regel 5: genrerna ändras inte via PATCH, så vi kollar mot filmens nuvarande genrer
+        EnsureDocumentaryBudget(movie.Genres, dto.Budget);
+
+        // Regel 4: ett ändrat år kan göra filmen äldre än 20 år
+        await EnsureReviewLimitForYearAsync(id, dto.Year);
+
+        mapper.Map(dto, movie); // Title, Year, Duration
+
+        movie.MovieDetails ??= new MovieDetails();
+        movie.MovieDetails.Synopsis = dto.Synopsis;
+        movie.MovieDetails.Language = dto.Language;
+        movie.MovieDetails.Budget = dto.Budget;
+
+        await uow.CompleteAsync();
+    }
+
+    // Regel 4: om filmen (efter ändringen) är äldre än 20 år får den inte redan ha fler än 5 recensioner
+    private async Task EnsureReviewLimitForYearAsync(int movieId, int year)
+    {
+        if (BusinessRules.IsOldMovie(year)
+            && await uow.Reviews.CountByMovieIdAsync(movieId) > BusinessRules.MaxReviewsOldMovie)
+            throw new BusinessRuleException(
+                $"Filmer äldre än {BusinessRules.OldMovieAgeYears} år får max ha {BusinessRules.MaxReviewsOldMovie} recensioner. Ta bort recensioner innan året ändras.");
     }
 
     private static void EnsureDocumentaryBudget(IEnumerable<Genre> genres, decimal budget)

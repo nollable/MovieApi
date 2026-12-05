@@ -145,7 +145,8 @@ Diagrammet nedan är genererat från `MovieContext` med **EF Core Power Tools** 
 | GET | `/api/movies/{id}` | En film |
 | GET | `/api/movies/{id}/details` | En film med detaljer, recensioner och skådespelare med roller |
 | POST | `/api/movies` | Skapa film (inklusive MovieDetails) |
-| PUT | `/api/movies/{id}` | Uppdatera film |
+| PUT | `/api/movies/{id}` | Uppdatera hela filmen |
+| PATCH | `/api/movies/{id}` | Uppdatera enskilda fält i Movie och MovieDetails (JSON Patch) |
 | DELETE | `/api/movies/{id}` | Ta bort film |
 
 **Filtrering** på `GET /api/movies` med query-parametrar, som kan kombineras:
@@ -236,6 +237,19 @@ Id:n för genrer, regissörer och länder beror på i vilken ordning de seedades
 }
 ```
 
+### Uppdatera enskilda fält (PATCH)
+
+`PATCH /api/movies/1` med `Content-Type: application/json-patch+json`
+
+```json
+[
+  { "op": "replace", "path": "/title", "value": "The Matrix Reloaded" },
+  { "op": "replace", "path": "/budget", "value": 150000000 }
+]
+```
+
+Fält som kan patchas: `title`, `year`, `duration`, `synopsis`, `language` och `budget`. Fälten från Movie och MovieDetails ligger i samma platta `MoviePatchDto`, så båda kan ändras i ett anrop. Genrer, regissör och land ändras med PUT.
+
 ### Lägg till skådespelare i film
 
 `POST /api/movies/1/actors`
@@ -311,9 +325,9 @@ Reglerna kontrolleras i servicelagret. Gränsvärdena finns samlade i `MovieApi.
 | 1 | En film får max ha 10 recensioner | `ReviewService.CreateAsync` | 422 |
 | 2 | En skådespelare kan inte läggas till i samma film två gånger | `ActorService.AddToMovieAsync` | 409 |
 | 3 | Budget får inte vara negativ | Validering i DTO (`[Range(0, ...)]`) | 400 |
-| 4 | En film som är äldre än 20 år får max ha 5 recensioner | `ReviewService.CreateAsync` | 422 |
-| 5 | En dokumentär får max ha 10 skådespelare och en budget på högst 1 000 000 | `MovieService` (budget, och antal skådespelare vid ändring till dokumentär) och `ActorService.AddToMovieAsync` | 422 |
-| 6 | Två filmer får inte ha samma titel | `MovieService.CreateAsync` och `UpdateAsync` | 409 |
+| 4 | En film som är äldre än 20 år får max ha 5 recensioner | `ReviewService.CreateAsync`, och i `MovieService` när året ändras | 422 |
+| 5 | En dokumentär får max ha 10 skådespelare och en budget på högst 1 000 000 | `MovieService` (budget vid create, PUT och PATCH, och antal skådespelare vid ändring till dokumentär) och `ActorService.AddToMovieAsync` | 422 |
+| 6 | Två filmer får inte ha samma titel | `MovieService` vid create, PUT och PATCH | 409 |
 
 En film räknas som dokumentär om en av dess genrer är *Documentary*. Eftersom en film kan ha flera genrer gäller dokumentärreglerna även för till exempel en film som är både *Documentary* och *Drama*.
 

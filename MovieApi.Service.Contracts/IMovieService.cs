@@ -9,6 +9,8 @@ namespace MovieApi.Service.Contracts
         Task<MovieDto> GetMovieAsync(int id);
         Task<MovieDetailDto> GetMovieDetailsAsync(int id);
         Task<MovieDto> CreateAsync(MovieCreateDto dto);
+        Task<MoviePatchDto> GetForPatchAsync(int id);          // 404 om filmen saknas
+        Task ApplyPatchAsync(int id, MoviePatchDto dto);       // 409 titel, 422 dokumentär
         Task UpdateAsync(int id, MovieUpdateDto dto);
         Task DeleteAsync(int id);
     }

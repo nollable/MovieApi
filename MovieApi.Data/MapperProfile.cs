@@ -49,6 +49,15 @@ namespace MovieApi.Data
             CreateMap<MovieUpdateDto, Movie>()
                 .ForMember(d => d.Genres, o => o.Ignore())
                 .ForMember(d => d.MovieDetails, o => o.Ignore());
+
+            // PATCH: entitet -> DTO (MovieDetails plattas ut)
+            CreateMap<Movie, MoviePatchDto>()
+                .ForMember(d => d.Synopsis, o => o.MapFrom(s => s.MovieDetails != null ? s.MovieDetails.Synopsis : string.Empty))
+                .ForMember(d => d.Language, o => o.MapFrom(s => s.MovieDetails != null ? s.MovieDetails.Language : string.Empty))
+                .ForMember(d => d.Budget, o => o.MapFrom(s => s.MovieDetails != null ? s.MovieDetails.Budget : 0m));
+
+            // PATCH: DTO -> entitet (bara Title, Year, Duration; MovieDetails sätts för hand i servicen)
+            CreateMap<MoviePatchDto, Movie>();
         }
     }
 }

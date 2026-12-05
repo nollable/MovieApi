@@ -2,6 +2,7 @@ using MovieApi.Core.DTOs.Shared;
 using Microsoft.AspNetCore.Mvc;
 using MovieApi.Core.DTOs.Movies;
 using MovieApi.Service.Contracts;
+using Microsoft.AspNetCore.JsonPatch.SystemTextJson;
 
 namespace MovieApi.Presentation.Controllers;
 
@@ -47,6 +48,29 @@ public class MoviesController(IServiceManager serviceManager) : ControllerBase
     public async Task<IActionResult> PutMovie(int id, MovieUpdateDto dto)
     {
         await serviceManager.MovieService.UpdateAsync(id, dto);
+        return NoContent();
+    }
+
+    // PATCH: api/Movies/5
+    // Content-Type: application/json-patch+json
+    // Body: [ { "op": "replace", "path": "/budget", "value": 70000000 } ]
+    [HttpPatch("{id}")]
+    public async Task<IActionResult> PatchMovie(int id, JsonPatchDocument<MoviePatchDto> patchDocument)
+    {
+        // 1. Hämta filmen som DTO (servicen kastar 404 om den saknas)
+        var dto = await serviceManager.MovieService.GetForPatchAsync(id);
+
+        // 2. Lägg rättelselappen på DTO:n. Ogiltiga operationer, t.ex. ett fält
+        //    som inte finns, hamnar i ModelState i stället för att krascha.
+        patchDocument.ApplyTo(dto, error =>
+            ModelState.AddModelError(error.AffectedObject?.GetType().Name ?? "patch", error.ErrorMessage));
+
+        // 3. Validera resultatet mot attributen i MoviePatchDto
+        if (!ModelState.IsValid || !TryValidateModel(dto))
+            return ValidationProblem(ModelState);
+
+        // 4. Låt servicen köra affärsreglerna och spara
+        await serviceManager.MovieService.ApplyPatchAsync(id, dto);
         return NoContent();
     }
 
