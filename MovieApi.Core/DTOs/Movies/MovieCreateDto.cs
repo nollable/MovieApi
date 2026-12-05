@@ -14,6 +14,7 @@ namespace MovieApi.Core.DTOs.Movies
         [Range(1, 800)]
         public int Duration { get; init; }
 
+        [MinLength(1, ErrorMessage = "En film måste ha minst en genre.")]
         public List<int> GenreIds { get; init; } = new();
 
         [Range(1, int.MaxValue)]

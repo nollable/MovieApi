@@ -46,11 +46,14 @@ public class MoviesController(IServiceManager serviceManager) : ControllerBase
     [HttpPost]
     public async Task<ActionResult<MovieDto>> PostMovie(MovieCreateDto dto)
     {
-        var movie = await serviceManager.MovieService.CreateAsync(dto);
-        if (movie is null)
-            return BadRequest("En eller flera genrer, regissören eller landet finns inte.");
+        var (movie, error) = await serviceManager.MovieService.CreateAsync(dto);
+        if (error is not null)
+            return Problem(
+                title: "Filmen kunde inte skapas",
+                detail: error,
+                statusCode: 400);
 
-        return CreatedAtAction(nameof(GetMovie), new { id = movie.Id }, movie);
+        return CreatedAtAction(nameof(GetMovie), new { id = movie!.Id }, movie);
     }
 
     // PUT: api/Movies/5

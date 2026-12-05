@@ -9,7 +9,7 @@ namespace MovieApi.Service.Contracts
         Task<MovieDto?> GetMovieAsync(int id);
         Task<MovieDetailDto?> GetMovieDetailsAsync(int id);
         Task<bool> ExistsAsync(int id);
-        Task<MovieDto?> CreateAsync(MovieCreateDto dto);      // null = genre/regissör/land finns inte
+        Task<(MovieDto? Movie, string? Error)> CreateAsync(MovieCreateDto dto);      
         Task<bool> UpdateAsync(int id, MovieUpdateDto dto);    // false = ogiltig data
         Task<bool> DeleteAsync(int id);                        // false = fanns inte
     }

@@ -10,14 +10,24 @@ namespace MovieApi.Data.Extensions
             using var scope = services.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<MovieContext>();
 
-            // Finns det redan filmer? Då har vi redan seedat data och returnerar istället.
+            // 1. Grundgenrer. Körs varje gång men lägger bara till de som saknas.
+            string[] baseGenres = ["Action", "Sci-Fi", "Drama", "Comedy", "Documentary"];
+            var existingNames = context.Genres.Select(g => g.Name).ToList();
+            var missingGenres = baseGenres
+                .Except(existingNames)
+                .Select(name => new Genre { Name = name });
+
+            context.Genres.AddRange(missingGenres);
+            context.SaveChanges();
+
+            // 2. Dörrvakten: finns filmer redan är vi klara
             if (context.Movies.Any()) return;
 
-            // Genrer
-            var action = new Genre { Name = "Action" };
-            var sciFi = new Genre { Name = "Sci-Fi" };
-            var drama = new Genre { Name = "Drama" };
-            var comedy = new Genre { Name = "Comedy" };
+            // 3. Hämta genrerna från databasen i stället för att skapa nya
+            var action = context.Genres.Single(g => g.Name == "Action");
+            var sciFi = context.Genres.Single(g => g.Name == "Sci-Fi");
+            var drama = context.Genres.Single(g => g.Name == "Drama");
+            var comedy = context.Genres.Single(g => g.Name == "Comedy");
 
             // Regissörer
             var wachowski = new Director { Name = "Lana Wachowski" };

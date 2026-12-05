@@ -29,13 +29,19 @@ public class MovieService(IUnitOfWork uow, IMapper mapper) : IMovieService
 
     public Task<bool> ExistsAsync(int id) => uow.Movies.AnyAsync(id);
 
-    public async Task<MovieDto?> CreateAsync(MovieCreateDto dto)
+    public async Task<(MovieDto? Movie, string? Error)> CreateAsync(MovieCreateDto dto)
     {
         // 1. Kontrollera att allt vi pekar på finns
         var genres = await uow.Genres.GetByIdsAsync(dto.GenreIds);
-        if (genres.Count != dto.GenreIds.Distinct().Count()) return null;
-        if (!await uow.Directors.AnyAsync(dto.DirectorId)) return null;
-        if (!await uow.Countries.AnyAsync(dto.CountryId)) return null;
+        var missingGenreIds = dto.GenreIds.Except(genres.Select(g => g.Id)).ToList();
+        if (missingGenreIds.Count > 0)
+            return (null, $"Genre med id {string.Join(", ", missingGenreIds)} finns inte.");
+
+        if (!await uow.Directors.AnyAsync(dto.DirectorId))
+            return (null, $"Regissör med id {dto.DirectorId} finns inte.");
+
+        if (!await uow.Countries.AnyAsync(dto.CountryId))
+            return (null, $"Land med id {dto.CountryId} finns inte.");
 
         // 2. Packa upp kartongen till en film
         var movie = mapper.Map<Movie>(dto);
@@ -53,7 +59,7 @@ public class MovieService(IUnitOfWork uow, IMapper mapper) : IMovieService
 
         // 4. Hämta igen med regissör/land så DTO:n blir komplett
         var created = await uow.Movies.GetAsync(movie.Id);
-        return mapper.Map<MovieDto>(created);
+        return (mapper.Map<MovieDto>(created), null);
     }
 
     public async Task<bool> UpdateAsync(int id, MovieUpdateDto dto)

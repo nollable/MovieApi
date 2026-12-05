@@ -2,7 +2,7 @@
 
 Ett REST-API för filmer, skådespelare, recensioner och statistik, byggt med **ASP.NET Core Web API** och **Entity Framework Core**.
 
-Projektet är en övning i .NET-utbildningen och första steget i en serie uppgifter. Det är byggt som en monolit och ska i en senare version göras om till clean architecture.
+Projektet är en övning i .NET-utbildningen. Det byggdes först som en monolit (Övning 3) och har sedan delats upp i flera lager enligt clean architecture (Övning 5).
 
 ## Teknik
 
@@ -10,6 +10,7 @@ Projektet är en övning i .NET-utbildningen och första steget i en serie uppgi
 |---|---|
 | Ramverk | .NET 10, ASP.NET Core Web API (controllers) |
 | ORM | Entity Framework Core 10 |
+| Mappning | AutoMapper 14 |
 | Databas | SQL Server LocalDB |
 | Dokumentation | OpenAPI |
 | Testning | Postman |
@@ -29,17 +30,24 @@ Projektet är en övning i .NET-utbildningen och första steget i en serie uppgi
    git clone https://github.com/irlmonster/MovieApi.git
    ```
 2. Öppna `MovieApi.slnx` i Visual Studio
-3. Skapa databasen. I **Package Manager Console**:
+3. Skapa databasen. Migrationerna ligger i `MovieApi.Data`, medan `MovieApi` är startprojektet.
+
+   I **Package Manager Console**, med *Default project* satt till `MovieApi.Data`:
    ```
    Update-Database
    ```
    Eller med .NET CLI:
    ```bash
-   dotnet ef database update --project MovieApi
+   dotnet ef database update --project MovieApi.Data --startup-project MovieApi
    ```
 4. Starta med `F5`
 
-När appen startar i Development-läge fylls databasen automatiskt med testdata (13 filmer från fyra länder, med regissörer, skådespelare, roller, genrer och recensioner). Seedingen körs bara om databasen är tom.
+När appen startar i Development-läge fylls databasen automatiskt med testdata (13 filmer från fyra länder, med regissörer, skådespelare, roller, genrer och recensioner).
+
+Seedingen sker i två steg:
+
+1. **Grundgenrer** (Action, Sci-Fi, Drama, Comedy och Documentary) kontrolleras vid varje start. De som saknas läggs till, de som redan finns lämnas orörda. På så sätt kommer nya grundgenrer in även i en databas som redan har data.
+2. **Övrig testdata** (filmer, regissörer, skådespelare, länder och recensioner) läggs bara in om databasen saknar filmer.
 
 Connection string finns i `appsettings.json` under `ConnectionStrings:MovieContext`.
 
@@ -119,7 +127,7 @@ erDiagram
 | Movie → Director | M:1 | `Restrict`: en regissör med filmer kan inte tas bort |
 | Movie → Country | M:1 | `Restrict`: ett land med filmer kan inte tas bort |
 
-All konfiguration görs med **Fluent API** i separata klasser under `Data/Configurations` (`IEntityTypeConfiguration<T>`), så att modellklasserna hålls fria från databasattribut.
+All konfiguration görs med **Fluent API** i separata klasser under `MovieApi.Data/Configurations` (`IEntityTypeConfiguration<T>`), så att modellklasserna hålls fria från databasattribut.
 
 ### DbContext-diagram
 
@@ -147,6 +155,34 @@ GET /api/movies?genre=Drama
 GET /api/movies?year=1994
 GET /api/movies?actor=Tom+Hanks
 GET /api/movies?genre=Drama&year=1998
+```
+
+### Paginering
+
+Listorna `GET /api/movies`, `GET /api/actors` och `GET /api/movies/{movieId}/reviews` delas upp i sidor med `page` och `pageSize`. Det går att kombinera med filtren ovan.
+
+```
+GET /api/movies?page=2&pageSize=5
+GET /api/movies?genre=Drama&page=1&pageSize=3
+```
+
+| Parameter | Standard | Regel |
+|---|---|---|
+| page | 1 | Värden under 1 blir 1 |
+| pageSize | 10 | Max 100. Värden under 1 blir 10 |
+
+Svaret innehåller sidans poster i `items` och information om sidorna i `metadata`:
+
+```json
+{
+  "items": [ ... ],
+  "metadata": {
+    "totalItems": 13,
+    "currentPage": 2,
+    "totalPages": 3,
+    "pageSize": 5
+  }
+}
 ```
 
 ### Actors
@@ -232,6 +268,7 @@ Alla controllers har `[ApiController]`, vilket ger automatisk validering av DTOs
 | Title | Obligatorisk, max 100 tecken |
 | Year | 1888 till 2100 |
 | Duration | 1 till 800 minuter |
+| GenreIds | Minst en genre |
 | DirectorId, CountryId, ActorId | Minst 1 |
 | Rating | 1 till 5 |
 | Role | Obligatorisk, max 100 tecken |
@@ -241,43 +278,102 @@ Alla controllers har `[ApiController]`, vilket ger automatisk validering av DTOs
 | 200 OK | Lyckad hämtning |
 | 201 Created | Resurs skapad (med `Location`-header) |
 | 204 No Content | Lyckad uppdatering, borttagning eller koppling |
-| 400 Bad Request | Valideringsfel, eller genre/regissör/land som inte finns |
+| 400 Bad Request | Valideringsfel, eller genre/regissör/land som inte finns (returneras som ProblemDetails) |
 | 404 Not Found | Film, skådespelare eller recension med angivet Id finns inte |
 | 409 Conflict | Skådespelaren är redan kopplad till filmen |
+
+### Felsvar med ProblemDetails
+
+Fel returneras i formatet **ProblemDetails** (RFC 9457), så att klienten alltid får samma struktur och kan läsa ut vad som gick fel.
+
+Skapas en film med en genre som inte finns berättar svaret exakt vilket id som saknas:
+
+`POST /api/movies` med `"genreIds": [1, 99]`
+
+```json
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+  "title": "Filmen kunde inte skapas",
+  "status": 400,
+  "detail": "Genre med id 99 finns inte."
+}
+```
+
+Samma sak gäller regissör och land. Valideringsfel från DTO:erna (till exempel en tom `genreIds`) returneras automatiskt som **ValidationProblemDetails** tack vare `[ApiController]`, med ett `errors`-fält per ogiltigt fält.
+
+## Arkitektur
+
+Lösningen är uppdelad i sex projekt. Varje lager har ett eget ansvar och känner bara till lagren under sig.
+
+```mermaid
+flowchart TD
+    API[MovieApi<br/>startprojekt] --> Presentation[MovieApi.Presentation]
+    API --> Services[MovieApi.Services]
+    API --> Data[MovieApi.Data]
+    Presentation --> Contracts[MovieApi.Service.Contracts]
+    Services --> Contracts
+    Contracts --> Core[MovieApi.Core]
+    Data --> Core
+```
+
+| Projekt | Ansvar |
+|---|---|
+| **MovieApi** | Startprojekt. `Program.cs`, konfiguration och registrering i DI. Kopplar ihop alla lager |
+| **MovieApi.Presentation** | Controllers. Tar emot HTTP-anrop, anropar servicelagret och översätter svaret till statuskoder. Ingen logik och ingen databasåtkomst |
+| **MovieApi.Service.Contracts** | Interface för servicelagret (`IServiceManager`, `IMovieService` med flera) |
+| **MovieApi.Services** | Affärslogik. Kontrollerar att genrer, regissörer och länder finns, mappar mellan entiteter och DTOs och sparar via Unit of Work |
+| **MovieApi.Core** | Entiteter, DTOs och interface för repositories och Unit of Work. Beror inte på något annat projekt |
+| **MovieApi.Data** | `MovieContext`, Fluent API-konfiguration, migrationer, repositories, Unit of Work, AutoMapper-profil och seeding |
+
+Ett anrop går genom lagren så här:
+
+```
+Controller → IServiceManager → MovieService → IUnitOfWork → MovieRepository → MovieContext → databas
+```
 
 ## Projektstruktur
 
 ```
-MovieApi/
-├── Controllers/
-│   ├── MoviesController.cs
-│   ├── ActorsController.cs
-│   ├── ReviewsController.cs
-│   └── ReportsController.cs
-├── Data/
-│   ├── MovieContext.cs
-│   └── Configurations/        Fluent API, en klass per entitet
+MovieApi/                         Startprojekt
+├── Extensions/
+│   └── ServiceCollectionExtensions.cs   AddServiceLayer(): UnitOfWork, ServiceManager, AutoMapper
+├── MovieContext.dgml             Diagram från EF Core Power Tools
+└── Program.cs
+MovieApi.Presentation/
+├── Controllers/                  Movies, Actors, Reviews, Reports
+└── AssemblyReference.cs          Pekar ut projektet så att ASP.NET hittar controllers
+MovieApi.Service.Contracts/       IServiceManager, IMovieService, IActorService, IReviewService, IReportService
+MovieApi.Services/                ServiceManager och en service per område
+MovieApi.Core/
+├── DomainContracts/              IUnitOfWork och ett repository-interface per entitet
 ├── DTOs/
 │   ├── Actors/
 │   ├── Movies/
 │   ├── Reviews/
-│   └── Reports/
+│   ├── Reports/
+│   └── Shared/                   PagingParameters, PagedResult, PaginationMetadata
+└── Entities/
+MovieApi.Data/
+├── Configurations/               Fluent API, en klass per entitet
 ├── Extensions/
-│   └── SeedDataExtensions.cs  app.SeedData()
+│   └── SeedDataExtensions.cs     app.Services.SeedData()
 ├── Migrations/
-├── Models/                    Entiteter
-├── MovieContext.dgml          Diagram från EF Core Power Tools
-└── Program.cs
+├── Repositories/                 Ett repository per entitet, ReportRepository och UnitOfWork
+├── MapperProfile.cs              AutoMapper
+└── MovieContext.cs
 docs/
-└── dbcontext-diagram.png      Skärmdump av diagrammet
+└── dbcontext-diagram.png         Skärmdump av diagrammet
 ```
 
 ## Designval
 
 - **DTOs för all in- och utdata.** Entiteter skickas aldrig direkt ut ur API:et. Det förhindrar cirkulära referenser vid serialisering och gör att klienten bara ser det den behöver. Separata DTOs för POST och PUT så att reglerna kan skilja sig åt.
-- **Projektion med `Select`.** Läsningar bygger DTOs direkt i LINQ-frågan, så att EF Core bara hämtar de kolumner som behövs.
+- **Repository och Unit of Work.** Varje entitet har ett repository som sköter frågorna mot databasen. `UnitOfWork` samlar alla repositories och sparar med ett enda `CompleteAsync()`, så att flera ändringar sparas tillsammans eller inte alls.
+- **ServiceManager.** Controllers får bara in `IServiceManager` och når de olika servicarna genom den. Servicarna skapas med `Lazy<T>`, alltså först när de faktiskt används.
+- **Rapporter med projektion.** Rapporterna bygger sina DTOs direkt i LINQ-frågan med `Select`, så att databasen räknar ut summor och snitt och bara skickar tillbaka det som behövs.
 - **Fluent API istället för data annotations** för databasregler. Annotations används bara för validering i DTOs.
-- **Manuell mappning** istället för AutoMapper, för att tydligt se hur data flyttas mellan entitet och DTO.
+- **AutoMapper för mappning** mellan entiteter och DTOs. Reglerna finns samlade i `MapperProfile`. Genrer och `MovieDetails` mappas inte automatiskt när en film skapas, eftersom servicen först måste kontrollera att genrerna finns.
+- **Genre som många-till-många.** Övning 5 beskriver en genre per film (1:M), men modellen behåller N:M via `MovieGenre`. Filmer har i verkligheten ofta flera genrer, till exempel *Forrest Gump* som både är drama och komedi, och en N:M-modell speglar det utan att man behöver välja bort information. Avvikelsen är godkänd av läraren. Kravet att en film måste kopplas till befintliga genrer uppfylls ändå: minst en genre krävs, och alla angivna genrer måste finnas i databasen.
 - **Seeding med extension-metod**, där objekten byggs ihop via navigation properties och EF sätter Id:n och kopplingar.
 
 README skriven med hjälp av AI utifrån projektets kod, granskad av mig.
