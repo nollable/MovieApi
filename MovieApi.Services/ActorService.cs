@@ -41,15 +41,20 @@ public class ActorService(IUnitOfWork uow, IMapper mapper) : IActorService
 
     public async Task AddToMovieAsync(int movieId, MovieActorCreateDto dto)
     {
-        // Kontrollerna som tidigare låg i controllern
-        if (!await uow.Movies.AnyAsync(movieId))
-            throw new MovieNotFoundException(movieId);
+        // GetAsync i stället för AnyAsync: vi behöver filmens genrer för dokumentärregeln
+        var movie = await uow.Movies.GetAsync(movieId) ?? throw new MovieNotFoundException(movieId);
 
         if (!await uow.Actors.AnyAsync(dto.ActorId))
             throw new ActorNotFoundException(dto.ActorId);
 
         if (await uow.Actors.IsInMovieAsync(movieId, dto.ActorId))
             throw new ConflictException($"Skådespelare med id {dto.ActorId} är redan med i film med id {movieId}.");
+
+        // Regel 5: en dokumentär får max ha 10 skådespelare
+        if (BusinessRules.IsDocumentary(movie.Genres)
+            && await uow.Actors.CountInMovieAsync(movieId) >= BusinessRules.MaxDocumentaryActors)
+            throw new BusinessRuleException(
+                $"En dokumentär får max ha {BusinessRules.MaxDocumentaryActors} skådespelare.");
 
         var movieActor = mapper.Map<MovieActor>(dto); // ActorId + Role
         movieActor.MovieId = movieId;                 // från URL:en

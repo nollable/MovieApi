@@ -10,6 +10,7 @@ namespace MovieApi.Data.Repositories
         public async Task<IEnumerable<Review>> GetAllAsync() => await context.Reviews.ToListAsync();
         public async Task<Review?> GetAsync(int id) => await context.Reviews.FindAsync(id);
         public async Task<bool> AnyAsync(int id) => await context.Reviews.AnyAsync(r => r.Id == id);
+        public async Task<int> CountByMovieIdAsync(int movieId) => await context.Reviews.CountAsync(r => r.MovieId == movieId);
         public void Add(Review review) => context.Reviews.Add(review);
         public void Update(Review review) => context.Reviews.Update(review);
         public void Remove(Review review) => context.Reviews.Remove(review);

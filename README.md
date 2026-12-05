@@ -280,7 +280,8 @@ Alla controllers har `[ApiController]`, vilket ger automatisk validering av DTOs
 | 204 No Content | Lyckad uppdatering, borttagning eller koppling |
 | 400 Bad Request | Valideringsfel, eller genre/regissör/land som inte finns (returneras som ProblemDetails) |
 | 404 Not Found | Film, skådespelare eller recension med angivet Id finns inte |
-| 409 Conflict | Skådespelaren är redan kopplad till filmen |
+| 409 Conflict | Skådespelaren är redan kopplad till filmen, eller titeln finns redan |
+| 422 Unprocessable Entity | Förfrågan bryter mot en affärsregel (se nedan) |
 
 ### Felsvar med ProblemDetails
 
@@ -300,6 +301,21 @@ Skapas en film med en genre som inte finns berättar svaret exakt vilket id som 
 ```
 
 Samma sak gäller regissör och land. Valideringsfel från DTO:erna (till exempel en tom `genreIds`) returneras automatiskt som **ValidationProblemDetails** tack vare `[ApiController]`, med ett `errors`-fält per ogiltigt fält.
+
+## Affärsregler
+
+Reglerna kontrolleras i servicelagret. Gränsvärdena finns samlade i `MovieApi.Services/BusinessRules.cs`.
+
+| # | Regel | Var | Svar |
+|---|---|---|---|
+| 1 | En film får max ha 10 recensioner | `ReviewService.CreateAsync` | 422 |
+| 2 | En skådespelare kan inte läggas till i samma film två gånger | `ActorService.AddToMovieAsync` | 409 |
+| 3 | Budget får inte vara negativ | Validering i DTO (`[Range(0, ...)]`) | 400 |
+| 4 | En film som är äldre än 20 år får max ha 5 recensioner | `ReviewService.CreateAsync` | 422 |
+| 5 | En dokumentär får max ha 10 skådespelare och en budget på högst 1 000 000 | `MovieService` (budget, och antal skådespelare vid ändring till dokumentär) och `ActorService.AddToMovieAsync` | 422 |
+| 6 | Två filmer får inte ha samma titel | `MovieService.CreateAsync` och `UpdateAsync` | 409 |
+
+En film räknas som dokumentär om en av dess genrer är *Documentary*. Eftersom en film kan ha flera genrer gäller dokumentärreglerna även för till exempel en film som är både *Documentary* och *Drama*.
 
 ## Arkitektur
 

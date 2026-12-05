@@ -21,8 +21,18 @@ namespace MovieApi.Services
 
         public async Task<ReviewDto> CreateAsync(int movieId, ReviewCreateDto dto)
         {
-            if (!await uow.Movies.AnyAsync(movieId))
-                throw new MovieNotFoundException(movieId);
+            var movie = await uow.Movies.GetAsync(movieId) ?? throw new MovieNotFoundException(movieId);
+
+            // Regel 1 och 4: max 10 recensioner, eller max 5 om filmen är äldre än 20 år
+            var reviewCount = await uow.Reviews.CountByMovieIdAsync(movieId);
+            var maxReviews = BusinessRules.MaxReviewsFor(movie.Year);
+            if (reviewCount >= maxReviews)
+            {
+                var reason = BusinessRules.IsOldMovie(movie.Year)
+                    ? $"Filmer äldre än {BusinessRules.OldMovieAgeYears} år får max ha {maxReviews} recensioner."
+                    : $"En film får max ha {maxReviews} recensioner.";
+                throw new BusinessRuleException($"{reason} \"{movie.Title}\" har redan {reviewCount}.");
+            }
 
             var review = mapper.Map<Review>(dto);
             review.MovieId = movieId;

@@ -13,6 +13,9 @@ public class NotFoundException(string message) : AppException("Hittades inte", m
 public class BadRequestException(string message) : AppException("Ogiltig förfrågan", message, 400);
 public class ConflictException(string message) : AppException("Konflikt", message, 409);
 
+// 422 Unprocessable Entity: förfrågan är korrekt formulerad men bryter mot en affärsregel
+public class BusinessRuleException(string message) : AppException("Affärsregel bröts", message, 422);
+
 // Specifika, så att meddelandet bara skrivs på ett ställe
 public class MovieNotFoundException(int id) : NotFoundException($"Film med id {id} finns inte.");
 public class ActorNotFoundException(int id) : NotFoundException($"Skådespelare med id {id} finns inte.");

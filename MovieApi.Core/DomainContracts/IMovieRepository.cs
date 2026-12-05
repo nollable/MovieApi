@@ -11,6 +11,7 @@ namespace MovieApi.Core.DomainContracts
         Task<Movie?> GetWithDetailsAsync(int id);   // allt, för /details
         Task<Movie?> GetForUpdateAsync(int id);     // Genres + MovieDetails, för PUT
         Task<bool> AnyAsync(int id);
+        Task<bool> TitleExistsAsync(string title, int? excludeId = null); // excludeId: filmen som uppdateras
         void Add(Movie movie);
         void Update(Movie movie);
         void Remove(Movie movie);

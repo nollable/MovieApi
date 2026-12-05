@@ -68,6 +68,10 @@ public class MovieRepository(MovieContext context) : IMovieRepository
     public async Task<bool> AnyAsync(int id) =>
         await context.Movies.AnyAsync(m => m.Id == id);
 
+    // SQL Server skiljer normalt inte på stora och små bokstäver, så "the matrix" räknas som samma titel som "The Matrix"
+    public async Task<bool> TitleExistsAsync(string title, int? excludeId = null) =>
+        await context.Movies.AnyAsync(m => m.Title == title && (excludeId == null || m.Id != excludeId));
+
     public void Add(Movie movie) => context.Movies.Add(movie);
     public void Update(Movie movie) => context.Movies.Update(movie);
     public void Remove(Movie movie) => context.Movies.Remove(movie);

@@ -32,6 +32,13 @@ public class MovieService(IUnitOfWork uow, IMapper mapper) : IMovieService
     {
         var genres = await GetValidGenresAsync(dto.GenreIds, dto.DirectorId, dto.CountryId);
 
+        // Regel 6: titeln måste vara unik
+        if (await uow.Movies.TitleExistsAsync(dto.Title))
+            throw new ConflictException($"Det finns redan en film med titeln \"{dto.Title}\".");
+
+        // Regel 5: dokumentärens budget
+        EnsureDocumentaryBudget(genres, dto.Budget);
+
         var movie = mapper.Map<Movie>(dto);
         movie.Genres = genres;
         movie.MovieDetails = new MovieDetails
@@ -53,6 +60,17 @@ public class MovieService(IUnitOfWork uow, IMapper mapper) : IMovieService
         var movie = await uow.Movies.GetForUpdateAsync(id) ?? throw new MovieNotFoundException(id);
         var genres = await GetValidGenresAsync(dto.GenreIds, dto.DirectorId, dto.CountryId);
 
+        // Regel 6: titeln måste vara unik, men filmen får behålla sin egen titel
+        if (await uow.Movies.TitleExistsAsync(dto.Title, excludeId: id))
+            throw new ConflictException($"Det finns redan en film med titeln \"{dto.Title}\".");
+
+        // Regel 5: om filmen blir (eller är) en dokumentär gäller budget- och skådespelargränsen
+        EnsureDocumentaryBudget(genres, dto.Budget);
+        if (BusinessRules.IsDocumentary(genres)
+            && await uow.Actors.CountInMovieAsync(id) > BusinessRules.MaxDocumentaryActors)
+            throw new BusinessRuleException(
+                $"En dokumentär får max ha {BusinessRules.MaxDocumentaryActors} skådespelare. Ta bort skådespelare innan filmen görs till dokumentär.");
+
         mapper.Map(dto, movie);
 
         movie.Genres.Clear();
@@ -72,6 +90,13 @@ public class MovieService(IUnitOfWork uow, IMapper mapper) : IMovieService
         var movie = await uow.Movies.GetForUpdateAsync(id) ?? throw new MovieNotFoundException(id);
         uow.Movies.Remove(movie);
         await uow.CompleteAsync();
+    }
+
+    private static void EnsureDocumentaryBudget(IEnumerable<Genre> genres, decimal budget)
+    {
+        if (BusinessRules.IsDocumentary(genres) && budget > BusinessRules.MaxDocumentaryBudget)
+            throw new BusinessRuleException(
+                $"En dokumentär får max ha en budget på {BusinessRules.MaxDocumentaryBudget:N0}.");
     }
 
     // Kontrollen som Create och Update delar. Skrivs en gång, används två gånger.

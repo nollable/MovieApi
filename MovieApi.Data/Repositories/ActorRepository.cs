@@ -26,6 +26,8 @@ namespace MovieApi.Data.Repositories
 
         public async Task<bool> IsInMovieAsync(int movieId, int actorId) =>
             await context.MovieActors.AnyAsync(ma => ma.MovieId == movieId && ma.ActorId == actorId);
+        public async Task<int> CountInMovieAsync(int movieId) =>
+            await context.MovieActors.CountAsync(ma => ma.MovieId == movieId);
         public void AddToMovie(MovieActor movieActor) => context.MovieActors.Add(movieActor);
     }
 }
