@@ -20,7 +20,7 @@
 
 Ett REST-API byggt med **ASP.NET Core Web API** och **Entity Framework Core**.
 
-Projektet är en övning i .NET-utbildningen. Det byggdes först som en monolit (Övning 3) och har sedan delats upp i flera lager enligt clean architecture (Övning 5).
+Projektet är en övning i .NET-utbildningen. Det byggdes först som en monolit (Övning 3) och har sedan delats upp i flera lager enligt clean architecture (Övning 5). Monoliten från Övning 3 finns kvar under taggen [`ovning-3`](https://github.com/irlmonster/MovieApi/tree/ovning-3).
 
 Reflektionen kring uppgiften finns i [docs/REFLEKTION.md](docs/REFLEKTION.md).
 
