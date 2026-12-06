@@ -1,0 +1,24 @@
+name: Build and test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore MovieApi.slnx
+
+      - name: Build
+        run: dotnet build MovieApi.slnx --no-restore -c Release
+
+      - name: Test
+        run: dotnet test MovieApi.slnx --no-build -c Release --verbosity normal
