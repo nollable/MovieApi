@@ -1,0 +1,12 @@
+<Project>
+  <!--
+    Gäller alla projekt i lösningen.
+    NU1903: AutoMapper 14.0.0 har kända säkerhetsbrister. Från version 15 kräver AutoMapper
+    licensnyckel, så vi stannar på 14 i den här övningen. Varningen stängs av eftersom
+    Package Manager Console (Update-Database m.fl.) avbryter på den.
+    Ta bort raden om AutoMapper uppgraderas eller byts ut.
+  -->
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);NU1903</NoWarn>
+  </PropertyGroup>
+</Project>
