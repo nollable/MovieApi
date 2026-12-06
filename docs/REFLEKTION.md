@@ -6,6 +6,8 @@ I Övning 3 låg allt i ett projekt: controllers pratade direkt med DbContext, o
 
 Det är betydligt mer omfattande än tidigare övningar, och det är för mycket för att ha i huvudet på en gång. Men jag förstår varför varje del finns och hur de hänger ihop.
 
+Jag har också fått öva otroligt mycket på GitHub, både i detta projekt och mitt eget vid sidan av. Tidigare har jag inte jobbat så mycket med branches merges och liknande.
+
 ## Vad är fördelarna med flerlagerarkitektur?
 
 Lagren är separerade och pratar med varandra genom interface. Det ger tre fördelar som jag har sett i det här projektet:
@@ -14,7 +16,7 @@ Lagren är separerade och pratar med varandra genom interface. Det ger tre förd
 - **Utbytbarhet.** Vill vi byta databas räcker det att skriva nya repositories som implementerar samma interface. Services och controllers behöver inte röras.
 - **En plats för varje sak.** Affärsreglerna finns i servicelagret och gränsvärdena i `BusinessRules`. När PATCH lades till i Del 7 kunde den återanvända samma regler som PUT.
 
-Nackdelen är att det blir många filer och projekt för ett litet API. Arkitekturen passar bäst för större projekt som ska underhållas länge och där kanske flera personer jobbar samtidigt?
+Nackdelen nu är att det blir många filer och projekt för ett litet API. Arkitekturen passar bäst för större projekt som ska underhållas länge och där kanske flera personer jobbar samtidigt?
 
 ## Hur kan du använda detta i ett riktigt projekt?
 
