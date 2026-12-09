@@ -210,28 +210,33 @@ Diagrammet nedan är genererat från `MovieContext` med **EF Core Power Tools** 
 
 ### Movies
 
-| Metod  | Route                      | Beskrivning                                                   |
-| ------ | -------------------------- | ------------------------------------------------------------- |
-| GET    | `/api/movies`              | Alla filmer                                                   |
-| GET    | `/api/movies/{id}`         | En film                                                       |
-| GET    | `/api/movies/{id}/details` | En film med detaljer, recensioner och skådespelare med roller |
-| POST   | `/api/movies`              | Skapa film (inklusive MovieDetails)                           |
-| PUT    | `/api/movies/{id}`         | Uppdatera hela filmen                                         |
-| PATCH  | `/api/movies/{id}`         | Uppdatera enskilda fält i Movie och MovieDetails (JSON Patch) |
-| DELETE | `/api/movies/{id}`         | Ta bort film                                                  |
+Movies är versionerad i URL:en (`v1` eller `v2`). Allt utom `GET /api/v2/movies/{id}` fungerar likadant i båda versionerna.
 
-**Filtrering** på `GET /api/movies` med query-parametrar, som kan kombineras:
+| Metod  | Route                         | Beskrivning                                                   |
+| ------ | ----------------------------- | ------------------------------------------------------------- |
+| GET    | `/api/v1/movies`              | Alla filmer                                                   |
+| GET    | `/api/v1/movies/{id}`         | En film                                                       |
+| GET    | `/api/v2/movies/{id}`         | En film med detaljer, recensioner och skådespelare med roller |
+| GET    | `/api/v1/movies/{id}/details` | En film med detaljer, recensioner och skådespelare med roller |
+| POST   | `/api/v1/movies`              | Skapa film (inklusive MovieDetails)                           |
+| PUT    | `/api/v1/movies/{id}`         | Uppdatera hela filmen                                         |
+| PATCH  | `/api/v1/movies/{id}`         | Uppdatera enskilda fält i Movie och MovieDetails (JSON Patch) |
+| DELETE | `/api/v1/movies/{id}`         | Ta bort film                                                  |
+
+Svaren innehåller headern `api-supported-versions: 1.0, 2.0`. Övriga controllers är oversionerade och räknas som v1.
+
+**Filtrering** på `GET /api/v1/movies` med query-parametrar, som kan kombineras:
 
 ```
-GET /api/movies?genre=Drama
-GET /api/movies?year=1994
-GET /api/movies?actor=Tom+Hanks
-GET /api/movies?genre=Drama&year=1998
+GET /api/v1/movies?genre=Drama
+GET /api/v1/movies?year=1994
+GET /api/v1/movies?actor=Tom+Hanks
+GET /api/v1/movies?genre=Drama&year=1998
 ```
 
 ### Paginering
 
-Listorna `GET /api/movies`, `GET /api/actors` och `GET /api/movies/{movieId}/reviews` delas upp i sidor med `page` och `pageSize`. Det går att kombinera med filtren ovan.
+Listorna `GET /api/v1/movies`, `GET /api/actors` och `GET /api/movies/{movieId}/reviews` delas upp i sidor med `page` och `pageSize`. Det går att kombinera med filtren ovan.
 
 ```
 GET /api/movies?page=2&pageSize=5

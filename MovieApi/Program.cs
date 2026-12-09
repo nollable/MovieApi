@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using Microsoft.EntityFrameworkCore;
 using MovieApi.Data;
 using MovieApi.Data.Extensions;
@@ -24,13 +25,29 @@ namespace MovieApi
             builder.Services.AddControllers(options => options.ReturnHttpNotAcceptable = true)
                 .AddApplicationPart(typeof(MovieApi.Presentation.AssemblyReference).Assembly);
 
+            // API-versionering. Anrop utan version hamnar på v1.0, så controllers
+            // som saknar [ApiVersion] fortsätter fungera som förut.
+            builder.Services.AddApiVersioning(options =>
+            {
+                options.DefaultApiVersion = new ApiVersion(1, 0);
+                options.AssumeDefaultVersionWhenUnspecified = true;
+                options.ReportApiVersions = true; // skickar api-supported-versions i svaret
+            })
+            .AddApiExplorer(options =>
+            {
+                options.GroupNameFormat = "'v'VVV";           // grupperna heter v1, v2
+                options.SubstituteApiVersionInUrl = true;     // {version} ersätts med riktig version i dokumentationen
+            });
+
             // UnitOfWork, ServiceManager och AutoMapper (se Extensions/ServiceCollectionExtensions.cs)
             builder.Services.AddServiceLayer();
 
             // Gör att ASP.NET kan skapa ProblemDetails för fel som inte går via vår middleware
             builder.Services.AddProblemDetails();
 
-            builder.Services.AddOpenApi();
+            // Ett OpenAPI-dokument per version: /openapi/v1.json och /openapi/v2.json
+            builder.Services.AddOpenApi("v1");
+            builder.Services.AddOpenApi("v2");
 
             var app = builder.Build();
 

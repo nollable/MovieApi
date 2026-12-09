@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using MovieApi.Core.DTOs.Shared;
 using Microsoft.AspNetCore.Mvc;
 using MovieApi.Core.DTOs.Movies;
@@ -8,7 +9,11 @@ namespace MovieApi.Presentation.Controllers;
 
 // Servitören: tar emot beställningen, frågar receptionisten (IServiceManager)
 // och översätter svaret till HTTP. Ingen logik, ingen databas, ingen mappning.
-[Route("api/[controller]")]
+// Versionen ligger i URL:en: api/v1/movies, api/v2/movies.
+// Actions utan [MapToApiVersion] gäller för båda versionerna.
+[Route("api/v{version:apiVersion}/movies")]
+[ApiVersion("1.0")]
+[ApiVersion("2.0")]
 [ApiController]
 public class MoviesController(IServiceManager serviceManager) : ControllerBase
 {
@@ -25,10 +30,19 @@ public class MoviesController(IServiceManager serviceManager) : ControllerBase
         return Ok(await serviceManager.MovieService.GetMoviesAsync(genre, year, actor, paging));
     }
 
-    // GET: api/Movies/5
+    // GET: api/v1/Movies/5
     [HttpGet("{id}")]
+    [MapToApiVersion("1.0")]
     public async Task<ActionResult<MovieDto>> GetMovie(int id)
         => Ok(await serviceManager.MovieService.GetMovieAsync(id));
+
+    // GET: api/v2/Movies/5
+    // v2 returnerar filmen med detaljer, recensioner och skådespelare direkt.
+    // Svaret får en annan form än i v1, därför en ny version i stället för att ändra v1.
+    [HttpGet("{id}")]
+    [MapToApiVersion("2.0")]
+    public async Task<ActionResult<MovieDetailDto>> GetMovieV2(int id)
+        => Ok(await serviceManager.MovieService.GetMovieDetailsAsync(id));
 
     // GET: api/Movies/5/details
     [HttpGet("{id}/details")]
