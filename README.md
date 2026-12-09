@@ -12,9 +12,10 @@
 [![EF Core 10](https://img.shields.io/badge/EF%20Core-10-68217A)](https://learn.microsoft.com/ef/core/)
 [![SQL Server](https://img.shields.io/badge/SQL%20Server-LocalDB-CC2927?logo=microsoftsqlserver&logoColor=white)](https://learn.microsoft.com/sql/database-engine/configure-windows/sql-server-express-localdb)
 [![AutoMapper 14](https://img.shields.io/badge/AutoMapper-14-BE161E)](https://automapper.org/)
+[![API-versionering](https://img.shields.io/badge/API-v1%20%7C%20v2-2E7D32)](#api-versionering)
 [![xUnit + Moq](https://img.shields.io/badge/tester-xUnit%20%2B%20Moq-5E9C3F)](https://xunit.net/)
 
-[Kom igång](#kom-igång) · [Endpoints](#endpoints) · [Affärsregler](#affärsregler) · [Arkitektur](#arkitektur)
+[Kom igång](#kom-igång) · [Endpoints](#endpoints) · [Versionering](#api-versionering) · [Affärsregler](#affärsregler) · [Arkitektur](#arkitektur)
 
 </div>
 
@@ -32,6 +33,7 @@ Projektet är en övning i .NET-utbildningen. Det byggdes först som en monolit 
 - [Datamodell](#datamodell)
 - [Endpoints](#endpoints)
   - [Movies](#movies) · [Paginering](#paginering) · [Actors](#actors) · [Reviews](#reviews) · [Reports](#reports)
+- [API-versionering](#api-versionering)
 - [Exempel](#exempel)
 - [Validering och statuskoder](#validering-och-statuskoder)
 - [Affärsregler](#affärsregler)
@@ -50,7 +52,8 @@ Projektet är en övning i .NET-utbildningen. Det byggdes först som en monolit 
 | ORM           | Entity Framework Core 10                    |
 | Mappning      | AutoMapper 14                               |
 | Databas       | SQL Server LocalDB                          |
-| Dokumentation | OpenAPI                                     |
+| Versionering  | Asp.Versioning (versionen i URL:en)         |
+| Dokumentation | OpenAPI, ett dokument per version           |
 | Testning      | Postman, xUnit och Moq                      |
 | Diagram       | EF Core Power Tools                         |
 
@@ -210,7 +213,7 @@ Diagrammet nedan är genererat från `MovieContext` med **EF Core Power Tools** 
 
 ### Movies
 
-Movies är versionerad i URL:en (`v1` eller `v2`). Allt utom `GET /api/v2/movies/{id}` fungerar likadant i båda versionerna.
+Movies är versionerad i URL:en (`v1` eller `v2`), se [API-versionering](#api-versionering). Allt utom `GET /api/v2/movies/{id}` fungerar likadant i båda versionerna.
 
 | Metod  | Route                         | Beskrivning                                                   |
 | ------ | ----------------------------- | ------------------------------------------------------------- |
@@ -222,8 +225,6 @@ Movies är versionerad i URL:en (`v1` eller `v2`). Allt utom `GET /api/v2/movies
 | PUT    | `/api/v1/movies/{id}`         | Uppdatera hela filmen                                         |
 | PATCH  | `/api/v1/movies/{id}`         | Uppdatera enskilda fält i Movie och MovieDetails (JSON Patch) |
 | DELETE | `/api/v1/movies/{id}`         | Ta bort film                                                  |
-
-Svaren innehåller headern `api-supported-versions: 1.0, 2.0`. Övriga controllers är oversionerade och räknas som v1.
 
 **Filtrering** på `GET /api/v1/movies` med query-parametrar, som kan kombineras:
 
@@ -239,8 +240,8 @@ GET /api/v1/movies?genre=Drama&year=1998
 Listorna `GET /api/v1/movies`, `GET /api/actors` och `GET /api/movies/{movieId}/reviews` delas upp i sidor med `page` och `pageSize`. Det går att kombinera med filtren ovan.
 
 ```
-GET /api/movies?page=2&pageSize=5
-GET /api/movies?genre=Drama&page=1&pageSize=3
+GET /api/v1/movies?page=2&pageSize=5
+GET /api/v1/movies?genre=Drama&page=1&pageSize=3
 ```
 
 | Parameter | Standard | Regel                           |
@@ -293,13 +294,47 @@ Svaret innehåller sidans poster i `items` och information om sidorna i `metadat
 
 <p align="right"><a href="#readme-top">Till toppen ↑</a></p>
 
+## API-versionering
+
+API:et använder [Asp.Versioning](https://github.com/dotnet/aspnet-api-versioning) med versionen i URL:en, till exempel `/api/v1/movies` och `/api/v2/movies`. Det gör att API:et kan ändras utan att klienter som redan använder det slutar fungera.
+
+| Version | Skillnad                                                                                           |
+| ------- | -------------------------------------------------------------------------------------------------- |
+| v1      | `GET /api/v1/movies/{id}` returnerar filmen (`MovieDto`)                                           |
+| v2      | `GET /api/v2/movies/{id}` returnerar filmen med detaljer, recensioner och skådespelare (`MovieDetailDto`) |
+
+- **Bara Movies är versionerad.** Övriga actions i `MoviesController` gäller för båda versionerna. Actors, Reviews och Reports saknar version i URL:en och räknas som v1.
+- **v1 är standard.** Anrop utan angiven version hamnar på v1.0 (`AssumeDefaultVersionWhenUnspecified`).
+- **Versionerna syns i svaret.** Varje svar har headern `api-supported-versions: 1.0, 2.0`.
+- **OpenAPI per version.** Dokumentationen finns på `/openapi/v1.json` och `/openapi/v2.json` i Development.
+
+I controllern talar `[ApiVersion]` om vilka versioner controllern stödjer, och `[MapToApiVersion]` vilken action som hör till vilken version:
+
+```csharp
+[Route("api/v{version:apiVersion}/movies")]
+[ApiVersion("1.0")]
+[ApiVersion("2.0")]
+public class MoviesController : ControllerBase
+{
+    [HttpGet("{id}")]
+    [MapToApiVersion("1.0")]
+    public async Task<ActionResult<MovieDto>> GetMovie(int id) => ...
+
+    [HttpGet("{id}")]
+    [MapToApiVersion("2.0")]
+    public async Task<ActionResult<MovieDetailDto>> GetMovieV2(int id) => ...
+}
+```
+
+<p align="right"><a href="#readme-top">Till toppen ↑</a></p>
+
 ## Exempel
 
 > [!NOTE]
 > Id:n för genrer, regissörer och länder beror på i vilken ordning de seedades. Kontrollera dem i databasen om exemplen ger 400.
 
 <details>
-<summary><b>Skapa en film</b> <code>POST /api/movies</code></summary>
+<summary><b>Skapa en film</b> <code>POST /api/v1/movies</code></summary>
 
 ```json
 {
@@ -318,9 +353,9 @@ Svaret innehåller sidans poster i `items` och information om sidorna i `metadat
 </details>
 
 <details>
-<summary><b>Uppdatera enskilda fält (PATCH)</b> <code>PATCH /api/movies/1</code></summary>
+<summary><b>Uppdatera enskilda fält (PATCH)</b> <code>PATCH /api/v1/movies/1</code></summary>
 
-`PATCH /api/movies/1` med `Content-Type: application/json-patch+json`
+`PATCH /api/v1/movies/1` med `Content-Type: application/json-patch+json`
 
 ```json
 [
@@ -390,7 +425,7 @@ Fel returneras i formatet **ProblemDetails** (RFC 9457), så att klienten alltid
 
 Skapas en film med en genre som inte finns berättar svaret exakt vilket id som saknas:
 
-`POST /api/movies` med `"genreIds": [1, 99]`
+`POST /api/v1/movies` med `"genreIds": [1, 99]`
 
 ```json
 {
@@ -464,7 +499,7 @@ flowchart TD
 | **MovieApi.Core**              | Entiteter, DTOs och interface för repositories och Unit of Work. Beror inte på något annat projekt                                   |
 | **MovieApi.Data**              | `MovieContext`, Fluent API-konfiguration, migrationer, repositories, Unit of Work, AutoMapper-profil och seeding                     |
 
-Så här går ett anrop genom lagren, här `GET /api/movies/{id}/details`. Anropet går alltid samma väg ner till databasen. Det är svaret som avgör vilken av de tre vägarna tillbaka som används.
+Så här går ett anrop genom lagren, här `GET /api/v1/movies/{id}/details`. Anropet går alltid samma väg ner till databasen. Det är svaret som avgör vilken av de tre vägarna tillbaka som används.
 
 ```mermaid
 sequenceDiagram
@@ -476,7 +511,7 @@ sequenceDiagram
     participant R as MovieRepository
     participant DB as MovieContext / SQL Server
 
-    K->>MW: GET /api/movies/1/details
+    K->>MW: GET /api/v1/movies/1/details
     MW->>C: skickar vidare (try)
     C->>S: GetMovieDetailsAsync(1)
     S->>R: uow.Movies.GetWithDetailsAsync(1)
