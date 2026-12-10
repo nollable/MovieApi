@@ -4,6 +4,7 @@ using MovieApi.Data;
 using MovieApi.Data.Extensions;
 using MovieApi.Extensions;
 using MovieApi.Middleware;
+using Microsoft.OpenApi;
 
 namespace MovieApi
 {
@@ -46,8 +47,16 @@ namespace MovieApi
             builder.Services.AddProblemDetails();
 
             // Ett OpenAPI-dokument per version: /openapi/v1.json och /openapi/v2.json
-            builder.Services.AddOpenApi("v1");
-            builder.Services.AddOpenApi("v2");
+            // Swagger: en sida per version. Grupperna v1 och v2 kommer från AddApiExplorer ovan.
+            builder.Services.AddSwaggerGen(options =>
+            {
+                options.SwaggerDoc("v1", new OpenApiInfo { Title = "Movie API", Version = "v1" });
+                options.SwaggerDoc("v2", new OpenApiInfo { Title = "Movie API", Version = "v2" });
+
+                // Läs alla pärmar: MovieApi.Presentation.xml, MovieApi.Core.xml osv.
+                foreach (var xmlFile in Directory.GetFiles(AppContext.BaseDirectory, "MovieApi*.xml"))
+                    options.IncludeXmlComments(xmlFile);
+            });
 
             var app = builder.Build();
 
@@ -62,7 +71,12 @@ namespace MovieApi
             // Bara i Development: OpenAPI-dokumentation och testdata
             if (app.Environment.IsDevelopment())
             {
-                app.MapOpenApi();
+                app.UseSwagger();
+                app.UseSwaggerUI(options =>
+                {
+                    options.SwaggerEndpoint("/swagger/v1/swagger.json", "v1");
+                    options.SwaggerEndpoint("/swagger/v2/swagger.json", "v2");
+                });
                 app.Services.SeedData();
             }
 
