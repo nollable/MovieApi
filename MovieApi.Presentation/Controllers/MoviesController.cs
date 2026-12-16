@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using MovieApi.Core.DTOs.Movies;
 using MovieApi.Service.Contracts;
 using Microsoft.AspNetCore.JsonPatch.SystemTextJson;
+using Microsoft.Extensions.Logging;
 
 namespace MovieApi.Presentation.Controllers;
 
@@ -20,7 +21,7 @@ namespace MovieApi.Presentation.Controllers;
 [ApiVersion("1.0")]
 [ApiVersion("2.0")]
 [ApiController]
-public class MoviesController(IServiceManager serviceManager) : ControllerBase
+public class MoviesController(IServiceManager serviceManager, ILogger<MoviesController> logger) : ControllerBase
 {
     // GET: api/Movies
     // GET: api/Movies?genre=Drama&year=1994&actor=Tom+Hanks
@@ -47,6 +48,9 @@ public class MoviesController(IServiceManager serviceManager) : ControllerBase
         [FromQuery] string? actor,
         [FromQuery] PagingParameters paging) // [FromQuery] krävs, annars letar ASP.NET efter objektet i bodyn
     {
+        logger.LogDebug("Hämtar filmer. Genre: {Genre}, år: {Year}, skådespelare: {Actor}, sida {Page}",
+            genre, year, actor, paging.Page);
+
         return Ok(await serviceManager.MovieService.GetMoviesAsync(genre, year, actor, paging));
     }
 
@@ -60,7 +64,10 @@ public class MoviesController(IServiceManager serviceManager) : ControllerBase
     [HttpGet("{id}")]
     [MapToApiVersion("1.0")]
     public async Task<ActionResult<MovieDto>> GetMovie(int id)
-            => Ok(await serviceManager.MovieService.GetMovieAsync(id));
+    {
+        logger.LogDebug("Hämtar film {MovieId} (v1)", id);
+        return Ok(await serviceManager.MovieService.GetMovieAsync(id));
+    }
 
 
     // GET: api/v2/Movies/5
@@ -79,7 +86,10 @@ public class MoviesController(IServiceManager serviceManager) : ControllerBase
     [HttpGet("{id}")]
     [MapToApiVersion("2.0")]
     public async Task<ActionResult<MovieDetailDto>> GetMovieV2(int id)
-            => Ok(await serviceManager.MovieService.GetMovieDetailsAsync(id));
+    {
+        logger.LogDebug("Hämtar film {MovieId} med detaljer (v2)", id);
+        return Ok(await serviceManager.MovieService.GetMovieDetailsAsync(id));
+    }
 
     // GET: api/Movies/5/details
     /// <summary>
@@ -93,7 +103,10 @@ public class MoviesController(IServiceManager serviceManager) : ControllerBase
     /// <response code="404">Ingen film med det id:t.</response>
     [HttpGet("{id}/details")]
     public async Task<ActionResult<MovieDetailDto>> GetMovieDetails(int id)
-        => Ok(await serviceManager.MovieService.GetMovieDetailsAsync(id));
+    {
+        logger.LogDebug("Hämtar detaljer för film {MovieId}", id);
+        return Ok(await serviceManager.MovieService.GetMovieDetailsAsync(id));
+    }
 
     // POST: api/Movies
     /// <summary>
@@ -110,7 +123,11 @@ public class MoviesController(IServiceManager serviceManager) : ControllerBase
     [HttpPost]
     public async Task<ActionResult<MovieDto>> PostMovie(MovieCreateDto dto)
     {
+        logger.LogDebug("Skapar film {Title}", dto.Title);
+
         var movie = await serviceManager.MovieService.CreateAsync(dto);
+
+        logger.LogInformation("Film skapad: {MovieId} {Title}", movie.Id, movie.Title);
         return CreatedAtAction(nameof(GetMovie), new { id = movie.Id }, movie);
     }
 
@@ -128,7 +145,11 @@ public class MoviesController(IServiceManager serviceManager) : ControllerBase
     [HttpPut("{id}")]
     public async Task<IActionResult> PutMovie(int id, MovieUpdateDto dto)
     {
+        logger.LogDebug("Uppdaterar film {MovieId}", id);
+
         await serviceManager.MovieService.UpdateAsync(id, dto);
+
+        logger.LogInformation("Film {MovieId} uppdaterad", id);
         return NoContent();
     }
 
@@ -153,6 +174,8 @@ public class MoviesController(IServiceManager serviceManager) : ControllerBase
     [HttpPatch("{id}")]
     public async Task<IActionResult> PatchMovie(int id, JsonPatchDocument<MoviePatchDto> patchDocument)
     {
+        logger.LogDebug("Patchar film {MovieId}", id);
+
         // 1. Hämta filmen som DTO (servicen kastar 404 om den saknas)
         var dto = await serviceManager.MovieService.GetForPatchAsync(id);
 
@@ -163,10 +186,15 @@ public class MoviesController(IServiceManager serviceManager) : ControllerBase
 
         // 3. Validera resultatet mot attributen i MoviePatchDto
         if (!ModelState.IsValid || !TryValidateModel(dto))
+        {
+            logger.LogWarning("Ogiltig patch för film {MovieId}", id);
             return ValidationProblem(ModelState);
+        }
 
         // 4. Låt servicen köra affärsreglerna och spara
         await serviceManager.MovieService.ApplyPatchAsync(id, dto);
+
+        logger.LogInformation("Film {MovieId} patchad", id);
         return NoContent();
     }
 
@@ -180,7 +208,11 @@ public class MoviesController(IServiceManager serviceManager) : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteMovie(int id)
     {
+        logger.LogDebug("Tar bort film {MovieId}", id);
+
         await serviceManager.MovieService.DeleteAsync(id);
+
+        logger.LogInformation("Film {MovieId} borttagen", id);
         return NoContent();
     }
 }

@@ -63,6 +63,9 @@ namespace MovieApi
 
             var app = builder.Build();
 
+            // Visar vilken miljö appen startade i, och därmed vilken appsettings-fil som lästs in
+            app.Logger.LogInformation("Kör i miljö: {EnvironmentName}", app.Environment.EnvironmentName);
+
             // ===== Pipeline. Ordningen spelar roll: anropet passerar uppifrån och ner =====
 
             // Ytterst: fångar alla exceptions från lagren innanför och svarar med ProblemDetails
