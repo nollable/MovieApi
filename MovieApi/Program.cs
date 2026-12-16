@@ -1,10 +1,13 @@
 using Asp.Versioning;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi;
 using MovieApi.Data;
 using MovieApi.Data.Extensions;
 using MovieApi.Extensions;
 using MovieApi.Middleware;
-using Microsoft.OpenApi;
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 
 namespace MovieApi
 {
@@ -59,7 +62,48 @@ namespace MovieApi
                 // Läs alla pärmar: MovieApi.Presentation.xml, MovieApi.Core.xml osv.
                 foreach (var xmlFile in Directory.GetFiles(AppContext.BaseDirectory, "MovieApi*.xml"))
                     options.IncludeXmlComments(xmlFile);
+
+                // Authorize-knappen: token skickas som Bearer i Authorization-headern
+                options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+                {
+                    Name = "Authorization",
+                    Type = SecuritySchemeType.Http,
+                    Scheme = "Bearer",
+                    BearerFormat = "JWT",
+                    In = ParameterLocation.Header,
+                    Description = "Klistra in din JWT (utan ordet Bearer)"
+                });
+
+                // Skicka med token på alla anrop
+                options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+                {
+                    [new OpenApiSecuritySchemeReference("Bearer", document)] = new List<string>()
+                });
             });
+
+
+            // ===== JWT-autentisering och auktorisering =====
+            // Hämta JWT-inställningarna från appsettings.json
+            var jwtSettings = builder.Configuration.GetSection("JwtSettings");
+            var key = Encoding.UTF8.GetBytes(jwtSettings["Secret"]!);
+
+            // Vakten: talar om HUR en inkommande token ska kontrolleras
+            builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+                .AddJwtBearer(options =>
+                {
+                    options.TokenValidationParameters = new TokenValidationParameters
+                    {
+                        ValidateIssuer = true,           // Är passet utfärdat av oss?
+                        ValidateAudience = true,         // Är passet till för oss?
+                        ValidateLifetime = true,         // Har passet gått ut?
+                        ValidateIssuerSigningKey = true, // Är stämpeln äkta?
+                        ValidIssuer = jwtSettings["Issuer"],
+                        ValidAudience = jwtSettings["Audience"],
+                        IssuerSigningKey = new SymmetricSecurityKey(key)
+                    };
+                });
+
+            builder.Services.AddAuthorization();
 
             var app = builder.Build();
 
@@ -86,7 +130,9 @@ namespace MovieApi
                 app.Services.SeedData();
             }
 
-            app.UseHttpsRedirection();
+
+            app.UseAuthentication(); // Vem är du?
+            app.UseAuthorization();  // Får du gå in här?
 
             app.UseAuthorization();
 
