@@ -17,7 +17,6 @@ namespace MovieApi.Presentation.Controllers;
 /// Finns i v1 och v2. Endpoints utan egen version gäller för båda.
 /// </remarks>
 [Route("api/v{version:apiVersion}/movies")]
-[Route("api/v{version:apiVersion}/movies")]
 [ApiVersion("1.0")]
 [ApiVersion("2.0")]
 [ApiController]
