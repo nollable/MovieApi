@@ -158,7 +158,7 @@ namespace MovieApi
 
             app.MapControllers();
 
-            app.Run();
+            await app.RunAsync();
         }
     }
 }

@@ -1,8 +1,10 @@
-using MovieApi.Core.DTOs.Shared;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MovieApi.Core.DTOs.Actors;
 using MovieApi.Core.DTOs.Movies;
+using MovieApi.Core.DTOs.Shared;
 using MovieApi.Service.Contracts;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MovieApi.Presentation.Controllers;
 
@@ -43,6 +45,7 @@ public class ActorsController(IServiceManager serviceManager) : ControllerBase
     /// <param name="dto">Skådespelaren som ska skapas.</param>
     /// <response code="201">Skådespelaren skapades.</response>
     /// <response code="400">Något fält är felaktigt.</response>
+    [Authorize(Roles = "Admin")]
     [HttpPost("actors")]
     public async Task<ActionResult<ActorDto>> PostActor(ActorCreateDto dto)
     {
@@ -60,6 +63,7 @@ public class ActorsController(IServiceManager serviceManager) : ControllerBase
     /// <response code="204">Skådespelaren uppdaterades.</response>
     /// <response code="400">Något fält är felaktigt.</response>
     /// <response code="404">Ingen skådespelare med det id:t.</response>
+    [Authorize(Roles = "Admin")]
     [HttpPut("actors/{id}")]
     public async Task<IActionResult> PutActor(int id, ActorUpdateDto dto)
     {
@@ -85,6 +89,7 @@ public class ActorsController(IServiceManager serviceManager) : ControllerBase
     /// <response code="404">Filmen eller skådespelaren finns inte.</response>
     /// <response code="409">Skådespelaren är redan med i filmen.</response>
     /// <response code="422">Dokumentären har redan max antal skådespelare.</response>
+    [Authorize(Roles = "Admin")]
     [HttpPost("movies/{movieId}/actors")]
     public async Task<IActionResult> AddActorToMovie(int movieId, MovieActorCreateDto dto)
     {

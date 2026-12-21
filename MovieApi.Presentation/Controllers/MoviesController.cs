@@ -5,6 +5,7 @@ using MovieApi.Core.DTOs.Movies;
 using MovieApi.Service.Contracts;
 using Microsoft.AspNetCore.JsonPatch.SystemTextJson;
 using Microsoft.Extensions.Logging;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MovieApi.Presentation.Controllers;
 
@@ -120,6 +121,7 @@ public class MoviesController(IServiceManager serviceManager, ILogger<MoviesCont
     /// <response code="400">Något fält är felaktigt, eller genre, regissör eller land finns inte.</response>
     /// <response code="409">Det finns redan en film med samma titel.</response>
     /// <response code="422">Bryter mot en affärsregel, t.ex. för hög budget för en dokumentär.</response>
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<ActionResult<MovieDto>> PostMovie(MovieCreateDto dto)
     {
@@ -142,6 +144,7 @@ public class MoviesController(IServiceManager serviceManager, ILogger<MoviesCont
     /// <response code="404">Ingen film med det id:t.</response>
     /// <response code="409">Det finns redan en annan film med samma titel.</response>
     /// <response code="422">Bryter mot en affärsregel, t.ex. för många recensioner för en äldre film.</response>
+    [Authorize(Roles = "Admin")]
     [HttpPut("{id}")]
     public async Task<IActionResult> PutMovie(int id, MovieUpdateDto dto)
     {
@@ -171,6 +174,7 @@ public class MoviesController(IServiceManager serviceManager, ILogger<MoviesCont
     /// <response code="404">Ingen film med det id:t.</response>
     /// <response code="409">Det finns redan en annan film med samma titel.</response>
     /// <response code="422">Bryter mot en affärsregel.</response>
+    [Authorize(Roles = "Admin")]
     [HttpPatch("{id}")]
     public async Task<IActionResult> PatchMovie(int id, JsonPatchDocument<MoviePatchDto> patchDocument)
     {
@@ -205,6 +209,7 @@ public class MoviesController(IServiceManager serviceManager, ILogger<MoviesCont
     /// <param name="id">Filmens id.</param>
     /// <response code="204">Filmen togs bort.</response>
     /// <response code="404">Ingen film med det id:t.</response>
+    [Authorize(Roles = "Admin")]
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteMovie(int id)
     {

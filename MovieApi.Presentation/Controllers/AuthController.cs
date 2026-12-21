@@ -64,7 +64,7 @@ public class AuthController : ControllerBase
             return ValidationProblem(ModelState);
         }
 
-        // Skapa rollen första gången den behövs (vi kör ingen seeding)
+        // Skapa rollen om den saknas. Seedningen gör det i Development, men inte i produktion.
         if (!await _roleManager.RoleExistsAsync(DefaultRole))
             await _roleManager.CreateAsync(new ApplicationRole(DefaultRole));
 

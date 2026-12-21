@@ -1,7 +1,9 @@
-using MovieApi.Core.DTOs.Shared;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MovieApi.Core.DTOs.Reviews;
+using MovieApi.Core.DTOs.Shared;
 using MovieApi.Service.Contracts;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MovieApi.Presentation.Controllers;
 
@@ -37,6 +39,7 @@ public class ReviewsController(IServiceManager serviceManager) : ControllerBase
     /// <response code="400">Något fält är felaktigt.</response>
     /// <response code="404">Ingen film med det id:t.</response>
     /// <response code="422">Filmen har redan max antal recensioner.</response>
+    [Authorize]
     [HttpPost("movies/{movieId}/reviews")]
     public async Task<ActionResult<ReviewDto>> PostReview(int movieId, ReviewCreateDto dto)
     {
@@ -51,6 +54,7 @@ public class ReviewsController(IServiceManager serviceManager) : ControllerBase
     /// <param name="id">Recensionens id.</param>
     /// <response code="204">Recensionen togs bort.</response>
     /// <response code="404">Ingen recension med det id:t.</response>
+    [Authorize(Roles = "Admin")]
     [HttpDelete("reviews/{id}")]
     public async Task<IActionResult> DeleteReview(int id)
     {
