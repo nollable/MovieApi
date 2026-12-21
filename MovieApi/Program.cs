@@ -8,6 +8,8 @@ using MovieApi.Middleware;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.AspNetCore.Identity;
+using MovieApi.Core.Entities;
 
 namespace MovieApi
 {
@@ -23,6 +25,25 @@ namespace MovieApi
 
             // Databasen
             builder.Services.AddDbContext<MovieContext>(options => options.UseSqlServer(connectionString));
+
+
+
+            // Identity: användare, roller och lösenordshantering.
+            // AddIdentityCore (inte AddIdentity) eftersom vi är ett API med JWT och inte vill ha cookies.
+            builder.Services
+                .AddIdentityCore<ApplicationUser>(options =>
+                {
+                    options.Password.RequireDigit = true;           // minst en siffra
+                    options.Password.RequireLowercase = true;       // minst en liten bokstav
+                    options.Password.RequireUppercase = true;       // minst en stor bokstav
+                    options.Password.RequireNonAlphanumeric = true; // minst ett specialtecken, t.ex. !
+                    options.Password.RequiredLength = 8;            // minst 8 tecken
+                    options.User.RequireUniqueEmail = true;         // två konton kan inte ha samma e-post
+                })
+                .AddRoles<ApplicationRole>()                        // slå på roller, med vår egen rollklass
+                .AddEntityFrameworkStores<MovieContext>();          // spara allt via MovieContext i SQL Server
+
+
 
             // Controllers bor i MovieApi.Presentation, så vi pekar ut den DLL:en åt ASP.NET.
             // ReturnHttpNotAcceptable: svara 406 om klienten ber om ett format vi inte stödjer (t.ex. XML)
@@ -133,8 +154,6 @@ namespace MovieApi
 
             app.UseAuthentication(); // Vem är du?
             app.UseAuthorization();  // Får du gå in här?
-
-            app.UseAuthorization();
 
             app.MapControllers();
 
