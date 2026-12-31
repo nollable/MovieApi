@@ -19,6 +19,9 @@ public static class ServiceCollectionExtensions
         // ServiceManager skapar dem själv med new + Lazy<T>.
         services.AddScoped<IServiceManager, ServiceManager>();
 
+        // Tillverkar JWT-pass. Egen registrering, den behöver IConfiguration och inte UnitOfWork.
+        services.AddScoped<ITokenService, TokenService>();
+
         // Ger AutoMapper instruktionerna: "leta efter profiler i samma DLL som MapperProfile"
         services.AddAutoMapper(typeof(MapperProfile));
 

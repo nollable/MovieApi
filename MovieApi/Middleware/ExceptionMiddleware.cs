@@ -13,6 +13,9 @@ public class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddlewa
         }
         catch (AppException ex) // ett av våra egna larm
         {
+            // Förväntat fel (404, 409, 422 osv). Warning: inget kraschade, men värt att se.
+            logger.LogWarning("{Method} {Path} gav {StatusCode}: {Message}",
+                context.Request.Method, context.Request.Path, ex.StatusCode, ex.Message);
             await WriteProblemAsync(context, ex.StatusCode, ex.Title, ex.Message);
         }
         catch (Exception ex) // något vi inte räknat med, till exempel att databasen är nere
